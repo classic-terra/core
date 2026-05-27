@@ -187,6 +187,9 @@ EOF
 
     sleep 2
 
+    ./_build/old/terrad tx gov vote 1 yes --from test2 --keyring-backend test --chain-id $CHAIN_ID --home $HOME --gas-prices $GAS_PRICE -y
+    
+
     # determine block_height to halt
     LAST_BLOCK_HEIGHT=""
     STALLED_ROUNDS=0

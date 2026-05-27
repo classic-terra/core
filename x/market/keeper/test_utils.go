@@ -172,6 +172,7 @@ func CreateTestInput(t *testing.T) TestInput {
 		distrtypes.ModuleName:          nil,
 		oracletypes.ModuleName:         nil,
 		types.ModuleName:               {authtypes.Burner, authtypes.Minter},
+		types.AccumulatorModuleName:    nil,
 	}
 
 	paramsKeeper := paramskeeper.NewKeeper(appCodec, legacyAmino, keyParams, tKeyParams)
@@ -228,6 +229,7 @@ func CreateTestInput(t *testing.T) TestInput {
 	distrAcc := authtypes.NewEmptyModuleAccount(distrtypes.ModuleName)
 	oracleAcc := authtypes.NewEmptyModuleAccount(oracletypes.ModuleName)
 	marketAcc := authtypes.NewEmptyModuleAccount(types.ModuleName, authtypes.Burner, authtypes.Minter)
+	marketAccumAcc := authtypes.NewEmptyModuleAccount(types.AccumulatorModuleName)
 
 	// assign unique account numbers and set module accounts first
 	faucetAccI := accountKeeper.NewAccount(ctx, faucetAcc)
@@ -244,6 +246,8 @@ func CreateTestInput(t *testing.T) TestInput {
 	accountKeeper.SetModuleAccount(ctx, oracleAccI.(authtypes.ModuleAccountI))
 	marketAccI := accountKeeper.NewAccount(ctx, marketAcc)
 	accountKeeper.SetModuleAccount(ctx, marketAccI.(authtypes.ModuleAccountI))
+	marketAccumAccI := accountKeeper.NewAccount(ctx, marketAccumAcc)
+	accountKeeper.SetModuleAccount(ctx, marketAccumAccI.(authtypes.ModuleAccountI))
 
 	err = bankKeeper.SendCoinsFromModuleToModule(ctx, faucetAccountName, stakingtypes.NotBondedPoolName, sdk.NewCoins(sdk.NewCoin(core.MicroLunaDenom, InitTokens.MulRaw(int64(len(Addrs))))))
 	require.NoError(t, err)
@@ -280,8 +284,11 @@ func CreateTestInput(t *testing.T) TestInput {
 		accountKeeper,
 		bankKeeper,
 		oracleKeeper,
+		distrKeeper,
 	)
 	keeper.SetParams(ctx, types.DefaultParams())
+	// For tests, allow both USD and SDR to keep legacy tests working
+	keeper.SetAllowedSwapDenoms([]string{core.MicroUSDDenom, core.MicroSDRDenom})
 
 	return TestInput{ctx, legacyAmino, accountKeeper, bankKeeper, oracleKeeper, keeper}
 }

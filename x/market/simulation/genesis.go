@@ -8,6 +8,7 @@ import (
 	"math/rand"
 
 	"cosmossdk.io/math"
+	core "github.com/classic-terra/core/v4/types"
 	"github.com/classic-terra/core/v4/x/market/types"
 	"github.com/cosmos/cosmos-sdk/types/module"
 )
@@ -29,7 +30,13 @@ func GenPoolRecoveryPeriod(r *rand.Rand) uint64 {
 	return uint64(100 + r.Intn(10000000000))
 }
 
-// GenMinSpread randomized MinSpread
+// GenEpochLengthBlocks randomized EpochLengthBlocks
+func GenEpochLengthBlocks(r *rand.Rand) uint64 {
+	// between 7 and 60 days worth of blocks
+	days := 7 + r.Intn(54)
+	return uint64(days) * core.BlocksPerDay
+}
+
 func GenMinSpread(r *rand.Rand) math.LegacyDec {
 	return math.LegacyNewDecWithPrec(1, 2).Add(math.LegacyNewDecWithPrec(int64(r.Intn(100)), 3))
 }
@@ -52,6 +59,12 @@ func RandomizedGenState(simState *module.SimulationState) {
 	simState.AppParams.GetOrGenerate(
 		minStabilitySpreadKey, &minStabilitySpread, simState.Rand,
 		func(r *rand.Rand) { minStabilitySpread = GenMinSpread(r) },
+	)
+
+	var epochLengthBlocks uint64
+	simState.AppParams.GetOrGenerate(
+		string(types.KeyEpochLengthBlocks), &epochLengthBlocks, simState.Rand,
+		func(r *rand.Rand) { epochLengthBlocks = GenEpochLengthBlocks(r) },
 	)
 
 	marketGenesis := types.NewGenesisState(

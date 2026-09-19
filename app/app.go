@@ -21,6 +21,7 @@ import (
 	// upgrades
 	"github.com/classic-terra/core/v4/app/upgrades"
 	// v9 had been used by tax2gas and has to be skipped
+	ustcstakingupgrade "github.com/classic-terra/core/v4/app/upgrades/ustc_staking"
 	v10_1 "github.com/classic-terra/core/v4/app/upgrades/v10_1"
 	v11 "github.com/classic-terra/core/v4/app/upgrades/v11"
 	v11_1 "github.com/classic-terra/core/v4/app/upgrades/v11_1"
@@ -113,6 +114,7 @@ var (
 		v14_3.Upgrade,
 		v14_4.Upgrade,
 		v14_5.Upgrade,
+		ustcstakingupgrade.Upgrade,
 	}
 
 	// Forks defines forks to be applied to the network

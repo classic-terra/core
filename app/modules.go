@@ -40,6 +40,7 @@ import (
 	"github.com/classic-terra/core/v4/x/treasury"
 	treasurytypes "github.com/classic-terra/core/v4/x/treasury/types"
 	"github.com/classic-terra/core/v4/x/ustcstaking"
+	ustcstakingsim "github.com/classic-terra/core/v4/x/ustcstaking/simulation"
 	ustcstakingtypes "github.com/classic-terra/core/v4/x/ustcstaking/types"
 	"github.com/classic-terra/core/v4/x/vesting"
 	"github.com/cosmos/cosmos-sdk/types/module"
@@ -204,7 +205,7 @@ func simulationModules(
 		taxexemption.NewAppModule(appCodec, app.TaxExemptionKeeper),
 		customwasm.NewAppModule(appCodec, &app.WasmKeeper, app.StakingKeeper, app.AccountKeeper, app.BankKeeper, app.MsgServiceRouter(), app.GetSubspace(wasmtypes.ModuleName), app.GetKey(wasmtypes.StoreKey)),
 		dyncomm.NewAppModule(appCodec, app.DyncommKeeper, app.StakingKeeper),
-		ustcstaking.NewAppModule(appCodec, app.UstcStakingKeeper),
+		ustcstaking.NewAppModule(appCodec, app.UstcStakingKeeper, ustcstakingsim.Keepers{Accounts: app.AccountKeeper, Bank: app.BankKeeper}),
 		taxmodule.NewAppModule(appCodec, app.TaxKeeper),
 	}
 }

@@ -115,6 +115,7 @@ var (
 		v14_4.Upgrade,
 		v14_5.Upgrade,
 		ustcstakingupgrade.Upgrade,
+		ustcstakingupgrade.ExistingStoreUpgrade,
 	}
 
 	// Forks defines forks to be applied to the network

@@ -17,8 +17,8 @@ require (
 	cosmossdk.io/x/tx v1.1.0
 	cosmossdk.io/x/upgrade v0.2.0
 	github.com/CosmWasm/wasmd v0.61.15
-	github.com/CosmWasm/wasmvm/v3 v3.0.9
-	github.com/cometbft/cometbft v0.38.21
+	github.com/CosmWasm/wasmvm/v3 v3.0.10-rc.4
+	github.com/cometbft/cometbft v0.38.26
 	github.com/cosmos/cosmos-db v1.1.3
 	github.com/cosmos/cosmos-sdk v0.53.6
 	github.com/cosmos/gogoproto v1.7.2
@@ -63,6 +63,7 @@ require (
 	github.com/bytedance/gopkg v0.1.3 // indirect
 	github.com/bytedance/sonic v1.14.2 // indirect
 	github.com/bytedance/sonic/loader v0.4.0 // indirect
+	github.com/cloudflare/circl v1.6.3 // indirect
 	github.com/cloudwego/base64x v0.1.6 // indirect
 	github.com/cncf/xds/go v0.0.0-20251210132809-ee656c7534f5 // indirect
 	github.com/cockroachdb/errors v1.12.0 // indirect
@@ -266,4 +267,11 @@ replace (
 	github.com/syndtr/goleveldb => github.com/classic-terra/goleveldb v0.0.0-20230914223247-2b28f6655121
 	go.etcd.io/bbolt => go.etcd.io/bbolt v1.3.7
 	golang.org/x/exp => golang.org/x/exp v0.0.0-20250506013437-ce4c2cf36ca6
+)
+
+replace (
+	github.com/CosmWasm/wasmd => github.com/sec-cosmos/cosmos-wasmd-priv-dec-1-2026 v0.61.17-rc.4
+	github.com/CosmWasm/wasmvm/v3 => github.com/sec-cosmos/cosmos-wasmvm-priv-dec-1-2026/v3 v3.0.10-rc.4
+	github.com/cometbft/cometbft => github.com/sec-cosmos/cosmos-cometbft-priv-dec-1-2026 v0.38.27-rc2
+	github.com/cosmos/cosmos-sdk => github.com/sec-cosmos/cosmos-sdk-priv-dec-1-2026 v0.53.9-rc1
 )

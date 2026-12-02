@@ -18,11 +18,59 @@ message Params {
     (amino.dont_omitempty)   = true
   ];
 
+  // burn_tax_rate is the static burn tax rate. When the dynamic burn tax is
+  // enabled it is used as the starting rate at the moment it gets enabled.
   string burn_tax_rate = 2 [(gogoproto.customtype) = "cosmossdk.io/math.LegacyDec", (gogoproto.nullable) = false];
+
+  // dynamic_burn_tax_enabled switches the burn tax rate from the static
+  // burn_tax_rate to a rate that is adjusted every block depending on the
+  // taxable on-chain volume (more volume -> higher rate).
+  bool dynamic_burn_tax_enabled = 3 [(gogoproto.moretags) = "yaml:\"dynamic_burn_tax_enabled\""];
+
+  // burn_tax_rate_min is the lower bound of the dynamic burn tax rate.
+  string burn_tax_rate_min = 4 [(gogoproto.customtype) = "cosmossdk.io/math.LegacyDec", (gogoproto.nullable) = false];
+
+  // burn_tax_rate_max is the upper bound of the dynamic burn tax rate.
+  string burn_tax_rate_max = 5 [(gogoproto.customtype) = "cosmossdk.io/math.LegacyDec", (gogoproto.nullable) = false];
+
+  // target_block_volume is the taxable volume per block, in uluna, at which
+  // the dynamic burn tax rate stays unchanged.
+  string target_block_volume = 6 [(gogoproto.customtype) = "cosmossdk.io/math.Int", (gogoproto.nullable) = false];
+
+  // volume_ema_smoothing is the smoothing factor (0, 1] of the exponential
+  // moving average of the taxable volume per block.
+  string volume_ema_smoothing = 7 [(gogoproto.customtype) = "cosmossdk.io/math.LegacyDec", (gogoproto.nullable) = false];
+
+  // rate_adjustment_speed scales the relative deviation of the volume EMA from
+  // target_block_volume into a relative rate change per block.
+  string rate_adjustment_speed = 8 [(gogoproto.customtype) = "cosmossdk.io/math.LegacyDec", (gogoproto.nullable) = false];
+
+  // max_rate_change_per_update caps the relative rate change per update.
+  string max_rate_change_per_update = 9 [(gogoproto.customtype) = "cosmossdk.io/math.LegacyDec", (gogoproto.nullable) = false];
+
+  // rate_update_interval is the number of blocks between two rate updates.
+  // The volume moving average is updated every block. A transaction whose
+  // fee was computed with the rate of the previous update interval is still
+  // accepted with that rate (grace), so a rate change between fee estimation
+  // and inclusion does not cause a double charge.
+  uint64 rate_update_interval = 10 [(gogoproto.moretags) = "yaml:\"rate_update_interval\""];
+}
+
+// DynamicBurnTaxState holds the state of the dynamic burn tax.
+message DynamicBurnTaxState {
+  // current_rate is the burn tax rate applied in the current block.
+  string current_rate = 1 [(gogoproto.customtype) = "cosmossdk.io/math.LegacyDec", (gogoproto.nullable) = false];
+  // volume_ema is the moving average of the taxable volume per block in uluna.
+  string volume_ema = 2 [(gogoproto.customtype) = "cosmossdk.io/math.LegacyDec", (gogoproto.nullable) = false];
+  // previous_rate is the rate of the previous update interval. Fees that
+  // cover the tax at this rate are accepted without reverse charge.
+  string previous_rate = 3 [(gogoproto.customtype) = "cosmossdk.io/math.LegacyDec", (gogoproto.nullable) = false];
 }
 
 // GenesisState defines the tax module's genesis state.
 message GenesisState {
   // params contains tax handling parameters.
   Params params = 1 [(gogoproto.nullable) = false];
+  // dynamic_burn_tax_state is only set while the dynamic burn tax is enabled.
+  DynamicBurnTaxState dynamic_burn_tax_state = 2;
 }

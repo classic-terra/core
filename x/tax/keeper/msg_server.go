@@ -27,8 +27,18 @@ func (k msgServer) UpdateParams(goCtx context.Context, req *types.MsgUpdateParam
 	}
 
 	ctx := sdk.UnwrapSDKContext(goCtx)
+	oldParams := k.GetParams(ctx)
 	if err := k.SetParams(ctx, req.Params); err != nil {
 		return nil, err
+	}
+
+	switch {
+	case req.Params.DynamicBurnTaxEnabled && !oldParams.DynamicBurnTaxEnabled:
+		// enabling: start from the static burn tax rate
+		k.InitDynamicBurnTaxState(ctx, req.Params)
+	case !req.Params.DynamicBurnTaxEnabled && oldParams.DynamicBurnTaxEnabled:
+		// disabling: fall back to the static burn tax rate
+		k.DeleteDynamicBurnTaxState(ctx)
 	}
 
 	return &types.MsgUpdateParamsResponse{}, nil

@@ -184,43 +184,139 @@ func (m *QueryBurnTaxRateResponse) XXX_DiscardUnknown() {
 
 var xxx_messageInfo_QueryBurnTaxRateResponse proto.InternalMessageInfo
 
+type QueryDynamicBurnTaxRequest struct {
+}
+
+func (m *QueryDynamicBurnTaxRequest) Reset()         { *m = QueryDynamicBurnTaxRequest{} }
+func (m *QueryDynamicBurnTaxRequest) String() string { return proto.CompactTextString(m) }
+func (*QueryDynamicBurnTaxRequest) ProtoMessage()    {}
+func (*QueryDynamicBurnTaxRequest) Descriptor() ([]byte, []int) {
+	return fileDescriptor_320070565a800820, []int{4}
+}
+func (m *QueryDynamicBurnTaxRequest) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryDynamicBurnTaxRequest) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryDynamicBurnTaxRequest.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryDynamicBurnTaxRequest) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryDynamicBurnTaxRequest.Merge(m, src)
+}
+func (m *QueryDynamicBurnTaxRequest) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryDynamicBurnTaxRequest) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryDynamicBurnTaxRequest.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryDynamicBurnTaxRequest proto.InternalMessageInfo
+
+type QueryDynamicBurnTaxResponse struct {
+	Enabled bool `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	// state is only set while the dynamic burn tax is enabled.
+	State *DynamicBurnTaxState `protobuf:"bytes,2,opt,name=state,proto3" json:"state,omitempty"`
+}
+
+func (m *QueryDynamicBurnTaxResponse) Reset()         { *m = QueryDynamicBurnTaxResponse{} }
+func (m *QueryDynamicBurnTaxResponse) String() string { return proto.CompactTextString(m) }
+func (*QueryDynamicBurnTaxResponse) ProtoMessage()    {}
+func (*QueryDynamicBurnTaxResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_320070565a800820, []int{5}
+}
+func (m *QueryDynamicBurnTaxResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryDynamicBurnTaxResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryDynamicBurnTaxResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryDynamicBurnTaxResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryDynamicBurnTaxResponse.Merge(m, src)
+}
+func (m *QueryDynamicBurnTaxResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryDynamicBurnTaxResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryDynamicBurnTaxResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryDynamicBurnTaxResponse proto.InternalMessageInfo
+
+func (m *QueryDynamicBurnTaxResponse) GetEnabled() bool {
+	if m != nil {
+		return m.Enabled
+	}
+	return false
+}
+
+func (m *QueryDynamicBurnTaxResponse) GetState() *DynamicBurnTaxState {
+	if m != nil {
+		return m.State
+	}
+	return nil
+}
+
 func init() {
 	proto.RegisterType((*QueryParamsRequest)(nil), "terra.tax.v1beta1.QueryParamsRequest")
 	proto.RegisterType((*QueryParamsResponse)(nil), "terra.tax.v1beta1.QueryParamsResponse")
 	proto.RegisterType((*QueryBurnTaxRateRequest)(nil), "terra.tax.v1beta1.QueryBurnTaxRateRequest")
 	proto.RegisterType((*QueryBurnTaxRateResponse)(nil), "terra.tax.v1beta1.QueryBurnTaxRateResponse")
+	proto.RegisterType((*QueryDynamicBurnTaxRequest)(nil), "terra.tax.v1beta1.QueryDynamicBurnTaxRequest")
+	proto.RegisterType((*QueryDynamicBurnTaxResponse)(nil), "terra.tax.v1beta1.QueryDynamicBurnTaxResponse")
 }
 
 func init() { proto.RegisterFile("terra/tax/v1beta1/query.proto", fileDescriptor_320070565a800820) }
 
 var fileDescriptor_320070565a800820 = []byte{
-	// 402 bytes of a gzipped FileDescriptorProto
-	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0x8c, 0x92, 0xcf, 0x8b, 0xd3, 0x40,
-	0x1c, 0xc5, 0x93, 0xa2, 0x55, 0xa7, 0x27, 0xc7, 0x82, 0x6d, 0xaa, 0x69, 0x8d, 0x28, 0xc5, 0x1f,
-	0x33, 0xb4, 0x0a, 0xde, 0x3c, 0x04, 0xf1, 0x24, 0xa2, 0xc1, 0x53, 0x2f, 0xe5, 0x9b, 0x38, 0xa4,
-	0xc1, 0x26, 0x93, 0xce, 0x4c, 0x4a, 0xea, 0xd1, 0xbf, 0xa0, 0x20, 0xf8, 0x37, 0xf5, 0x58, 0xf0,
-	0xb2, 0xec, 0xa1, 0x2c, 0xed, 0xfe, 0x21, 0x4b, 0x27, 0x29, 0xec, 0x92, 0x2e, 0xbb, 0xb7, 0x30,
-	0xef, 0xe5, 0xbd, 0xcf, 0x3c, 0x06, 0x3d, 0x55, 0x4c, 0x08, 0xa0, 0x0a, 0x72, 0x3a, 0x1f, 0xf8,
-	0x4c, 0xc1, 0x80, 0xce, 0x32, 0x26, 0x16, 0x24, 0x15, 0x5c, 0x71, 0xfc, 0x50, 0xcb, 0x44, 0x41,
-	0x4e, 0x4a, 0xd9, 0x6a, 0x86, 0x3c, 0xe4, 0x5a, 0xa5, 0xfb, 0xaf, 0xc2, 0x68, 0x3d, 0x09, 0x39,
-	0x0f, 0xa7, 0x8c, 0x42, 0x1a, 0x51, 0x48, 0x12, 0xae, 0x40, 0x45, 0x3c, 0x91, 0xa5, 0xda, 0xad,
-	0xb6, 0x84, 0x2c, 0x61, 0x32, 0x2a, 0x0d, 0x4e, 0x13, 0xe1, 0xef, 0xfb, 0xda, 0x6f, 0x20, 0x20,
-	0x96, 0x1e, 0x9b, 0x65, 0x4c, 0x2a, 0xe7, 0x2b, 0x7a, 0x74, 0xe5, 0x54, 0xa6, 0x3c, 0x91, 0x0c,
-	0x7f, 0x40, 0xf5, 0x54, 0x9f, 0xb4, 0xcc, 0x9e, 0xd9, 0x6f, 0x0c, 0xdb, 0xa4, 0x42, 0x49, 0x8a,
-	0x5f, 0xdc, 0x3b, 0xab, 0x4d, 0xd7, 0xf0, 0x4a, 0xbb, 0xd3, 0x46, 0x8f, 0x75, 0x9e, 0x9b, 0x89,
-	0xe4, 0x07, 0xe4, 0x1e, 0x28, 0x76, 0xa8, 0x1a, 0xa1, 0x56, 0x55, 0x2a, 0xfb, 0x3e, 0xa2, 0xfb,
-	0x0a, 0xf2, 0xb1, 0x00, 0xc5, 0x74, 0xe3, 0x03, 0xf7, 0xf9, 0x3e, 0xf6, 0x74, 0xd3, 0xed, 0x04,
-	0x5c, 0xc6, 0x5c, 0xca, 0x9f, 0xbf, 0x48, 0xc4, 0x69, 0x0c, 0x6a, 0x42, 0xbe, 0xb0, 0x10, 0x82,
-	0xc5, 0x27, 0x16, 0x78, 0xf7, 0x54, 0x91, 0x33, 0xfc, 0x57, 0x43, 0x77, 0x75, 0x38, 0xfe, 0x8d,
-	0xea, 0x05, 0x18, 0x7e, 0x71, 0x84, 0xb9, 0xba, 0x80, 0xf5, 0xf2, 0x26, 0x5b, 0x81, 0xe8, 0x3c,
-	0xfb, 0xf3, 0xff, 0xfc, 0x6f, 0xad, 0x83, 0xdb, 0xb4, 0xba, 0x74, 0x71, 0x79, 0xbc, 0x34, 0x51,
-	0xe3, 0xd2, 0xed, 0xf0, 0xab, 0xeb, 0xa2, 0xab, 0xeb, 0x58, 0xaf, 0x6f, 0xe5, 0x2d, 0x59, 0xfa,
-	0x9a, 0xc5, 0xc1, 0xbd, 0x23, 0x2c, 0x7e, 0x26, 0x92, 0xf1, 0x61, 0x4c, 0xf7, 0xf3, 0x6a, 0x6b,
-	0x9b, 0xeb, 0xad, 0x6d, 0x9e, 0x6d, 0x6d, 0x73, 0xb9, 0xb3, 0x8d, 0xf5, 0xce, 0x36, 0x4e, 0x76,
-	0xb6, 0x31, 0x7a, 0x13, 0x46, 0x6a, 0x92, 0xf9, 0x24, 0xe0, 0x31, 0x0d, 0xa6, 0x20, 0x65, 0x14,
-	0xbc, 0x2d, 0xd2, 0x02, 0x2e, 0x18, 0x9d, 0xbf, 0xa7, 0xb9, 0xce, 0x55, 0x8b, 0x94, 0x49, 0xbf,
-	0xae, 0x1f, 0xd1, 0xbb, 0x8b, 0x00, 0x00, 0x00, 0xff, 0xff, 0xe5, 0x9d, 0xf3, 0xf0, 0xcd, 0x02,
-	0x00, 0x00,
+	// 492 bytes of a gzipped FileDescriptorProto
+	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0x8c, 0x93, 0x41, 0x6b, 0xd4, 0x40,
+	0x18, 0x86, 0x37, 0xd5, 0x6e, 0xeb, 0x14, 0x04, 0xc7, 0x82, 0xbb, 0xd9, 0x9a, 0xad, 0x29, 0x2d,
+	0xc5, 0xda, 0x0c, 0xad, 0x82, 0x17, 0xf1, 0xb0, 0x14, 0x4f, 0x22, 0x1a, 0x3d, 0xf5, 0xb2, 0x7c,
+	0x9b, 0x1d, 0xd2, 0xe0, 0x66, 0x26, 0x9d, 0x99, 0x94, 0xac, 0x47, 0x7f, 0x41, 0xc1, 0xab, 0x7f,
+	0xc3, 0xff, 0xd0, 0x63, 0xc1, 0x8b, 0x78, 0x28, 0xb2, 0xeb, 0x0f, 0x91, 0xcc, 0x4c, 0xc0, 0x25,
+	0x29, 0xed, 0x6d, 0x77, 0xbe, 0xf7, 0x7b, 0x9f, 0x97, 0xef, 0x25, 0xe8, 0xb1, 0xa2, 0x42, 0x00,
+	0x51, 0x50, 0x90, 0xb3, 0x83, 0x11, 0x55, 0x70, 0x40, 0x4e, 0x73, 0x2a, 0xa6, 0x41, 0x26, 0xb8,
+	0xe2, 0xf8, 0x81, 0x1e, 0x07, 0x0a, 0x8a, 0xc0, 0x8e, 0xdd, 0xf5, 0x98, 0xc7, 0x5c, 0x4f, 0x49,
+	0xf9, 0xcb, 0x08, 0xdd, 0x8d, 0x98, 0xf3, 0x78, 0x42, 0x09, 0x64, 0x09, 0x01, 0xc6, 0xb8, 0x02,
+	0x95, 0x70, 0x26, 0xed, 0xb4, 0x5f, 0xa7, 0xc4, 0x94, 0x51, 0x99, 0x58, 0x81, 0xbf, 0x8e, 0xf0,
+	0x87, 0x12, 0xfb, 0x1e, 0x04, 0xa4, 0x32, 0xa4, 0xa7, 0x39, 0x95, 0xca, 0x7f, 0x87, 0x1e, 0x2e,
+	0xbc, 0xca, 0x8c, 0x33, 0x49, 0xf1, 0x4b, 0xd4, 0xce, 0xf4, 0x4b, 0xc7, 0xd9, 0x74, 0x76, 0xd7,
+	0x0e, 0xbb, 0x41, 0x2d, 0x65, 0x60, 0x56, 0x06, 0x77, 0x2f, 0xae, 0xfa, 0xad, 0xd0, 0xca, 0xfd,
+	0x2e, 0x7a, 0xa4, 0xfd, 0x06, 0xb9, 0x60, 0x9f, 0xa0, 0x08, 0x41, 0xd1, 0x0a, 0x75, 0x8c, 0x3a,
+	0xf5, 0x91, 0xe5, 0xbd, 0x46, 0xab, 0x0a, 0x8a, 0xa1, 0x00, 0x45, 0x35, 0xf1, 0xde, 0x60, 0xab,
+	0xb4, 0xfd, 0x7d, 0xd5, 0xef, 0x45, 0x5c, 0xa6, 0x5c, 0xca, 0xf1, 0xe7, 0x20, 0xe1, 0x24, 0x05,
+	0x75, 0x12, 0xbc, 0xa5, 0x31, 0x44, 0xd3, 0x23, 0x1a, 0x85, 0x2b, 0xca, 0xf8, 0xf8, 0x1b, 0xc8,
+	0xd5, 0xde, 0x47, 0x53, 0x06, 0x69, 0x12, 0x55, 0x08, 0x4b, 0xce, 0x51, 0xaf, 0x71, 0x6a, 0xe1,
+	0x1d, 0xb4, 0x42, 0x19, 0x8c, 0x26, 0x74, 0xac, 0xd9, 0xab, 0x61, 0xf5, 0x17, 0xbf, 0x42, 0xcb,
+	0x52, 0x95, 0x99, 0x96, 0xf4, 0x15, 0x76, 0x1a, 0xae, 0xb0, 0xe8, 0xf9, 0xb1, 0x54, 0x87, 0x66,
+	0xe9, 0xf0, 0xc7, 0x1d, 0xb4, 0xac, 0xb9, 0xf8, 0x0b, 0x6a, 0x9b, 0x6b, 0xe1, 0xed, 0x06, 0x8b,
+	0x7a, 0x2d, 0xee, 0xce, 0x4d, 0x32, 0x13, 0xdd, 0x7f, 0xf2, 0xf5, 0xe7, 0xdf, 0x6f, 0x4b, 0x3d,
+	0xdc, 0x25, 0xf5, 0xfa, 0x4d, 0x23, 0xf8, 0xdc, 0x41, 0x6b, 0xff, 0x9d, 0x1c, 0x3f, 0xbd, 0xce,
+	0xba, 0x5e, 0x99, 0xbb, 0x77, 0x2b, 0xad, 0xcd, 0xb2, 0xab, 0xb3, 0xf8, 0x78, 0xb3, 0x21, 0xcb,
+	0x28, 0x17, 0x6c, 0x58, 0x35, 0x8c, 0xbf, 0x3b, 0xe8, 0xfe, 0xe2, 0xdd, 0xf0, 0xfe, 0x75, 0xa4,
+	0xc6, 0x46, 0xdd, 0xe0, 0xb6, 0x72, 0x9b, 0x6d, 0x4f, 0x67, 0xdb, 0xc6, 0x5b, 0x0d, 0xd9, 0xc6,
+	0x66, 0x65, 0x58, 0x65, 0x1c, 0xbc, 0xb9, 0x98, 0x79, 0xce, 0xe5, 0xcc, 0x73, 0xfe, 0xcc, 0x3c,
+	0xe7, 0x7c, 0xee, 0xb5, 0x2e, 0xe7, 0x5e, 0xeb, 0xd7, 0xdc, 0x6b, 0x1d, 0x3f, 0x8b, 0x13, 0x75,
+	0x92, 0x8f, 0x82, 0x88, 0xa7, 0x24, 0x9a, 0x80, 0x94, 0x49, 0xb4, 0x6f, 0x0c, 0x23, 0x2e, 0x28,
+	0x39, 0x7b, 0x41, 0x0a, 0x6d, 0xad, 0xa6, 0x19, 0x95, 0xa3, 0xb6, 0xfe, 0xf0, 0x9e, 0xff, 0x0b,
+	0x00, 0x00, 0xff, 0xff, 0x0a, 0xb0, 0x1c, 0x38, 0x01, 0x04, 0x00, 0x00,
 }
 
 // Reference imports to suppress errors if they are not otherwise used.
@@ -237,6 +333,7 @@ const _ = grpc.SupportPackageIsVersion4
 type QueryClient interface {
 	Params(ctx context.Context, in *QueryParamsRequest, opts ...grpc.CallOption) (*QueryParamsResponse, error)
 	BurnTaxRate(ctx context.Context, in *QueryBurnTaxRateRequest, opts ...grpc.CallOption) (*QueryBurnTaxRateResponse, error)
+	DynamicBurnTax(ctx context.Context, in *QueryDynamicBurnTaxRequest, opts ...grpc.CallOption) (*QueryDynamicBurnTaxResponse, error)
 }
 
 type queryClient struct {
@@ -265,10 +362,20 @@ func (c *queryClient) BurnTaxRate(ctx context.Context, in *QueryBurnTaxRateReque
 	return out, nil
 }
 
+func (c *queryClient) DynamicBurnTax(ctx context.Context, in *QueryDynamicBurnTaxRequest, opts ...grpc.CallOption) (*QueryDynamicBurnTaxResponse, error) {
+	out := new(QueryDynamicBurnTaxResponse)
+	err := c.cc.Invoke(ctx, "/terra.tax.v1beta1.Query/DynamicBurnTax", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // QueryServer is the server API for Query service.
 type QueryServer interface {
 	Params(context.Context, *QueryParamsRequest) (*QueryParamsResponse, error)
 	BurnTaxRate(context.Context, *QueryBurnTaxRateRequest) (*QueryBurnTaxRateResponse, error)
+	DynamicBurnTax(context.Context, *QueryDynamicBurnTaxRequest) (*QueryDynamicBurnTaxResponse, error)
 }
 
 // UnimplementedQueryServer can be embedded to have forward compatible implementations.
@@ -280,6 +387,9 @@ func (*UnimplementedQueryServer) Params(ctx context.Context, req *QueryParamsReq
 }
 func (*UnimplementedQueryServer) BurnTaxRate(ctx context.Context, req *QueryBurnTaxRateRequest) (*QueryBurnTaxRateResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method BurnTaxRate not implemented")
+}
+func (*UnimplementedQueryServer) DynamicBurnTax(ctx context.Context, req *QueryDynamicBurnTaxRequest) (*QueryDynamicBurnTaxResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DynamicBurnTax not implemented")
 }
 
 func RegisterQueryServer(s grpc1.Server, srv QueryServer) {
@@ -322,6 +432,24 @@ func _Query_BurnTaxRate_Handler(srv interface{}, ctx context.Context, dec func(i
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Query_DynamicBurnTax_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryDynamicBurnTaxRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).DynamicBurnTax(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/terra.tax.v1beta1.Query/DynamicBurnTax",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).DynamicBurnTax(ctx, req.(*QueryDynamicBurnTaxRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 var _Query_serviceDesc = grpc.ServiceDesc{
 	ServiceName: "terra.tax.v1beta1.Query",
 	HandlerType: (*QueryServer)(nil),
@@ -333,6 +461,10 @@ var _Query_serviceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "BurnTaxRate",
 			Handler:    _Query_BurnTaxRate_Handler,
+		},
+		{
+			MethodName: "DynamicBurnTax",
+			Handler:    _Query_DynamicBurnTax_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
@@ -451,6 +583,74 @@ func (m *QueryBurnTaxRateResponse) MarshalToSizedBuffer(dAtA []byte) (int, error
 	return len(dAtA) - i, nil
 }
 
+func (m *QueryDynamicBurnTaxRequest) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryDynamicBurnTaxRequest) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryDynamicBurnTaxRequest) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryDynamicBurnTaxResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryDynamicBurnTaxResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryDynamicBurnTaxResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.State != nil {
+		{
+			size, err := m.State.MarshalToSizedBuffer(dAtA[:i])
+			if err != nil {
+				return 0, err
+			}
+			i -= size
+			i = encodeVarintQuery(dAtA, i, uint64(size))
+		}
+		i--
+		dAtA[i] = 0x12
+	}
+	if m.Enabled {
+		i--
+		if m.Enabled {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x8
+	}
+	return len(dAtA) - i, nil
+}
+
 func encodeVarintQuery(dAtA []byte, offset int, v uint64) int {
 	offset -= sovQuery(v)
 	base := offset
@@ -499,6 +699,31 @@ func (m *QueryBurnTaxRateResponse) Size() (n int) {
 	_ = l
 	l = m.TaxRate.Size()
 	n += 1 + l + sovQuery(uint64(l))
+	return n
+}
+
+func (m *QueryDynamicBurnTaxRequest) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	return n
+}
+
+func (m *QueryDynamicBurnTaxResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.Enabled {
+		n += 2
+	}
+	if m.State != nil {
+		l = m.State.Size()
+		n += 1 + l + sovQuery(uint64(l))
+	}
 	return n
 }
 
@@ -751,6 +976,162 @@ func (m *QueryBurnTaxRateResponse) Unmarshal(dAtA []byte) error {
 				return io.ErrUnexpectedEOF
 			}
 			if err := m.TaxRate.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryDynamicBurnTaxRequest) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryDynamicBurnTaxRequest: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryDynamicBurnTaxRequest: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryDynamicBurnTaxResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryDynamicBurnTaxResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryDynamicBurnTaxResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Enabled", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Enabled = bool(v != 0)
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field State", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if m.State == nil {
+				m.State = &DynamicBurnTaxState{}
+			}
+			if err := m.State.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
 				return err
 			}
 			iNdEx = postIndex

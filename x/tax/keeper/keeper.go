@@ -93,7 +93,13 @@ func (k Keeper) GetGasPrices(ctx sdk.Context) sdk.DecCoins {
 // GetBurnTaxRate returns the burn tax rate that applies in the current block:
 // the dynamic rate if the dynamic burn tax is enabled, else the static
 // burn_tax_rate param.
+//
+// The lookup runs on an infinite gas meter: it happens on every taxed
+// transaction, and its cost must not depend on the size of the tax params or
+// on whether the dynamic burn tax is enabled. Otherwise transfers sent with a
+// fixed gas limit could start running out of gas after the upgrade.
 func (k Keeper) GetBurnTaxRate(ctx sdk.Context) sdkmath.LegacyDec {
+	ctx = ctx.WithGasMeter(storetypes.NewInfiniteGasMeter())
 	params := k.GetParams(ctx)
 	if !params.DynamicBurnTaxEnabled {
 		return params.BurnTaxRate

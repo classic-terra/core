@@ -8,6 +8,7 @@ import (
 	core "github.com/classic-terra/core/v4/types"
 	"github.com/classic-terra/core/v4/x/tax/keeper"
 	"github.com/classic-terra/core/v4/x/tax/types"
+	treasurykeeper "github.com/classic-terra/core/v4/x/treasury/keeper"
 	"github.com/cosmos/cosmos-sdk/codec"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	"github.com/cosmos/cosmos-sdk/testutil"
@@ -18,8 +19,6 @@ import (
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/encoding/protowire"
-
-	treasurykeeper "github.com/classic-terra/core/v4/x/treasury/keeper"
 )
 
 func setupKeeper(t *testing.T) (keeper.Keeper, sdk.Context) {
@@ -207,6 +206,11 @@ func TestRecordBlockTaxProceedsConsumesNoGas(t *testing.T) {
 	gasMeter := storetypes.NewGasMeter(1_000_000)
 	ctx = ctx.WithGasMeter(gasMeter)
 	k.RecordBlockTaxProceeds(ctx, sdk.NewCoins(sdk.NewInt64Coin(core.MicroLunaDenom, 1_000)), sdkmath.LegacyNewDecWithPrec(1, 2))
+	require.Zero(t, gasMeter.GasConsumed())
+
+	// rate lookups are free as well, enabled or not
+	k.GetBurnTaxRate(ctx)
+	k.GetGraceBurnTaxRate(ctx)
 	require.Zero(t, gasMeter.GasConsumed())
 }
 

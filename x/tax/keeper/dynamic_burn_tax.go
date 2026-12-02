@@ -52,7 +52,10 @@ func (k Keeper) InitDynamicBurnTaxState(ctx sdk.Context, params types.Params) {
 // computed with and still be accepted as covering the tax: the lower of the
 // current and the previous update interval's rate. Equal to GetBurnTaxRate
 // when the dynamic burn tax is disabled or the rate did not rise.
+//
+// Like GetBurnTaxRate, the lookup does not consume transaction gas.
 func (k Keeper) GetGraceBurnTaxRate(ctx sdk.Context) sdkmath.LegacyDec {
+	ctx = ctx.WithGasMeter(storetypes.NewInfiniteGasMeter())
 	params := k.GetParams(ctx)
 	if !params.DynamicBurnTaxEnabled {
 		return params.BurnTaxRate

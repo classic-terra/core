@@ -89,6 +89,12 @@ func (am AppModule) RegisterServices(cfg module.Configurator) {
 	}); err != nil {
 		panic(fmt.Sprintf("failed to register migration for x/%s from version 1 to 2: %v", types.ModuleName, err))
 	}
+
+	// Migration from version 2 to 3 fills in the dynamic burn tax params
+	// (disabled) so they can be changed by governance.
+	if err := cfg.RegisterMigration(types.ModuleName, 2, keeper.NewMigrator(am.k).Migrate2to3); err != nil {
+		panic(fmt.Sprintf("failed to register migration for x/%s from version 2 to 3: %v", types.ModuleName, err))
+	}
 }
 
 func NewAppModule(cdc codec.Codec, taxKeeper keeper.Keeper) AppModule {
@@ -150,10 +156,11 @@ func (AppModule) WeightedOperations(_ module.SimulationState) []simtypes.Weighte
 // BeginBlock performs TODO.
 // BeginBlock deprecated in v0.50
 
-// EndBlock performs TODO.
+// EndBlock updates the dynamic burn tax rate for the next block.
 func (am AppModule) EndBlock(ctx context.Context) ([]abci.ValidatorUpdate, error) {
+	am.k.UpdateDynamicBurnTaxRate(sdk.UnwrapSDKContext(ctx))
 	return []abci.ValidatorUpdate{}, nil
 }
 
 // ConsensusVersion implements AppModule/ConsensusVersion.
-func (AppModule) ConsensusVersion() uint64 { return 2 }
+func (AppModule) ConsensusVersion() uint64 { return 3 }

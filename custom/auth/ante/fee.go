@@ -62,7 +62,8 @@ func (fd FeeDecorator) AnteHandle(ctx sdk.Context, tx sdk.Tx, simulate bool, nex
 
 	msgs := feeTx.GetMsgs()
 	// Compute taxes
-	taxes, nonTaxableTaxes := FilterMsgAndComputeTax(ctx, fd.taxexemptionKeeper, fd.treasuryKeeper, fd.taxKeeper, simulate, msgs...)
+	taxRate := fd.taxKeeper.GetBurnTaxRate(ctx)
+	taxes, nonTaxableTaxes := FilterMsgAndComputeTaxWithRate(ctx, fd.taxexemptionKeeper, fd.treasuryKeeper, taxRate, simulate, msgs...)
 
 	// check if the tx has paid fees for both(!) fee and tax
 	// if not, then set the tax to zero at this point as it then is handled in the message route
@@ -73,6 +74,22 @@ func (fd FeeDecorator) AnteHandle(ctx sdk.Context, tx sdk.Tx, simulate bool, nex
 		priority, reverseCharge, refundNonTaxableTax, err = fd.checkTxFee(ctx, tx, taxes, nonTaxableTaxes)
 		if err != nil {
 			return ctx, err
+		}
+
+		// Dynamic burn tax grace: the rate may have risen between fee
+		// estimation and inclusion. If the fee covers the tax at the previous
+		// rate, charge that instead of falling back to reverse charge, which
+		// would keep the fee AND deduct the full tax from the sent amount.
+		if reverseCharge {
+			if graceRate := fd.taxKeeper.GetGraceBurnTaxRate(ctx); graceRate.LT(taxRate) {
+				graceTaxes, graceNonTaxableTaxes := FilterMsgAndComputeTaxWithRate(ctx, fd.taxexemptionKeeper, fd.treasuryKeeper, graceRate, simulate, msgs...)
+				gracePriority, graceReverseCharge, graceRefund, graceErr := fd.checkTxFee(ctx, tx, graceTaxes, graceNonTaxableTaxes)
+				if graceErr == nil && !graceReverseCharge {
+					taxRate = graceRate
+					taxes, nonTaxableTaxes = graceTaxes, graceNonTaxableTaxes
+					priority, reverseCharge, refundNonTaxableTax = gracePriority, graceReverseCharge, graceRefund
+				}
+			}
 		}
 
 		if !refundNonTaxableTax {
@@ -91,7 +108,9 @@ func (fd FeeDecorator) AnteHandle(ctx sdk.Context, tx sdk.Tx, simulate bool, nex
 		return newCtx, err
 	}
 
-	newCtx = newCtx.WithPriority(priority).WithValue(taxtypes.ContextKeyTaxReverseCharge, reverseCharge)
+	newCtx = newCtx.WithPriority(priority).
+		WithValue(taxtypes.ContextKeyTaxReverseCharge, reverseCharge).
+		WithValue(taxtypes.ContextKeyTaxRate, taxRate)
 
 	return next(newCtx, tx, simulate)
 }

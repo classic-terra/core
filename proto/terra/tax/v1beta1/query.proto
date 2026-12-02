@@ -14,6 +14,9 @@ service Query {
   rpc BurnTaxRate(QueryBurnTaxRateRequest) returns (QueryBurnTaxRateResponse) {
     option (google.api.http).get = "/terra/tax/v1beta1/burn_tax_rate";
   }
+  rpc DynamicBurnTax(QueryDynamicBurnTaxRequest) returns (QueryDynamicBurnTaxResponse) {
+    option (google.api.http).get = "/terra/tax/v1beta1/dynamic_burn_tax";
+  }
 }
 
 //=============================== Params
@@ -25,4 +28,11 @@ message QueryParamsResponse {
 message QueryBurnTaxRateRequest {}
 message QueryBurnTaxRateResponse {
   string tax_rate = 1 [(gogoproto.customtype) = "cosmossdk.io/math.LegacyDec", (gogoproto.nullable) = false];
+}
+
+message QueryDynamicBurnTaxRequest {}
+message QueryDynamicBurnTaxResponse {
+  bool enabled = 1;
+  // state is only set while the dynamic burn tax is enabled.
+  DynamicBurnTaxState state = 2;
 }

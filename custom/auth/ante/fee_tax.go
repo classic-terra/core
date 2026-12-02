@@ -1,6 +1,7 @@
 package ante
 
 import (
+	sdkmath "cosmossdk.io/math"
 	wasmtypes "github.com/CosmWasm/wasmd/x/wasm/types"
 	marketexported "github.com/classic-terra/core/v4/x/market/exported"
 	taxtypes "github.com/classic-terra/core/v4/x/tax/types"
@@ -10,8 +11,15 @@ import (
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 )
 
-// FilterMsgAndComputeTax computes the stability tax on messages.
+// FilterMsgAndComputeTax computes the stability tax on messages at the current
+// burn tax rate.
 func FilterMsgAndComputeTax(ctx sdk.Context, te taxexemptionkeeper.Keeper, tk TreasuryKeeper, th TaxKeeper, simulate bool, msgs ...sdk.Msg) (sdk.Coins, sdk.Coins) {
+	return FilterMsgAndComputeTaxWithRate(ctx, te, tk, th.GetBurnTaxRate(ctx), simulate, msgs...)
+}
+
+// FilterMsgAndComputeTaxWithRate computes the stability tax on messages at the
+// given burn tax rate.
+func FilterMsgAndComputeTaxWithRate(ctx sdk.Context, te taxexemptionkeeper.Keeper, tk TreasuryKeeper, taxRate sdkmath.LegacyDec, simulate bool, msgs ...sdk.Msg) (sdk.Coins, sdk.Coins) {
 	taxes := sdk.Coins{}
 	nonTaxableTaxes := sdk.Coins{}
 
@@ -19,7 +27,7 @@ func FilterMsgAndComputeTax(ctx sdk.Context, te taxexemptionkeeper.Keeper, tk Tr
 		switch msg := msg.(type) {
 		case *banktypes.MsgSend:
 			if !te.IsExemptedFromTax(ctx, msg.FromAddress, msg.ToAddress) {
-				taxes = taxes.Add(computeTax(ctx, tk, th, msg.Amount, simulate)...)
+				taxes = taxes.Add(computeTax(ctx, tk, taxRate, msg.Amount, simulate)...)
 			}
 
 		case *banktypes.MsgMultiSend:
@@ -39,29 +47,29 @@ func FilterMsgAndComputeTax(ctx sdk.Context, te taxexemptionkeeper.Keeper, tk Tr
 
 			if tainted != len(msg.Inputs) {
 				for _, input := range msg.Inputs {
-					taxes = taxes.Add(computeTax(ctx, tk, th, input.Coins, simulate)...)
+					taxes = taxes.Add(computeTax(ctx, tk, taxRate, input.Coins, simulate)...)
 				}
 			}
 
 		case *marketexported.MsgSwapSend:
-			taxes = taxes.Add(computeTax(ctx, tk, th, sdk.NewCoins(msg.OfferCoin), simulate)...)
+			taxes = taxes.Add(computeTax(ctx, tk, taxRate, sdk.NewCoins(msg.OfferCoin), simulate)...)
 
 		// The contract messages were disabled to remove double-taxation
 		// whenever a contract sends funds to a wallet, it is taxed (deducted from sent amount)
 		case *wasmtypes.MsgInstantiateContract:
-			nonTaxableTaxes = nonTaxableTaxes.Add(computeTax(ctx, tk, th, msg.Funds, simulate)...)
+			nonTaxableTaxes = nonTaxableTaxes.Add(computeTax(ctx, tk, taxRate, msg.Funds, simulate)...)
 
 		case *wasmtypes.MsgInstantiateContract2:
-			nonTaxableTaxes = nonTaxableTaxes.Add(computeTax(ctx, tk, th, msg.Funds, simulate)...)
+			nonTaxableTaxes = nonTaxableTaxes.Add(computeTax(ctx, tk, taxRate, msg.Funds, simulate)...)
 
 		case *wasmtypes.MsgExecuteContract:
 			if !te.IsExemptedFromTax(ctx, msg.Sender, msg.Contract) {
-				nonTaxableTaxes = nonTaxableTaxes.Add(computeTax(ctx, tk, th, msg.Funds, simulate)...)
+				nonTaxableTaxes = nonTaxableTaxes.Add(computeTax(ctx, tk, taxRate, msg.Funds, simulate)...)
 			}
 		case *authz.MsgExec:
 			messages, err := msg.GetMessages()
 			if err == nil {
-				execTaxes, execNonTaxable := FilterMsgAndComputeTax(ctx, te, tk, th, simulate, messages...)
+				execTaxes, execNonTaxable := FilterMsgAndComputeTaxWithRate(ctx, te, tk, taxRate, simulate, messages...)
 				taxes = taxes.Add(execTaxes...)
 				nonTaxableTaxes = nonTaxableTaxes.Add(execNonTaxable...)
 			}
@@ -72,6 +80,6 @@ func FilterMsgAndComputeTax(ctx sdk.Context, te taxexemptionkeeper.Keeper, tk Tr
 }
 
 // computes the stability tax according to tax-rate and tax-cap
-func computeTax(ctx sdk.Context, tk TreasuryKeeper, th TaxKeeper, principal sdk.Coins, simulate bool) sdk.Coins {
-	return taxtypes.ComputeTaxes(ctx, principal, th.GetBurnTaxRate(ctx), simulate, tk)
+func computeTax(ctx sdk.Context, tk TreasuryKeeper, taxRate sdkmath.LegacyDec, principal sdk.Coins, simulate bool) sdk.Coins {
+	return taxtypes.ComputeTaxes(ctx, principal, taxRate, simulate, tk)
 }

@@ -22,7 +22,6 @@ type Keeper struct {
 	bankKeeper         bankkeeper.Keeper
 	treasuryKeeper     treasurykeeper.Keeper
 	distributionKeeper distributionKeeper.Keeper
-	oracleKeeper       types.OracleKeeper
 
 	// the address capable of executing a MsgUpdateParams message. Typically, this
 	// should be the x/gov module account.
@@ -35,14 +34,13 @@ func NewKeeper(
 	bankKeeper bankkeeper.Keeper,
 	treasuryKeeper treasurykeeper.Keeper,
 	distributionKeeper distributionKeeper.Keeper,
-	oracleKeeper types.OracleKeeper,
 	authority string,
 ) Keeper {
 	if _, err := sdk.AccAddressFromBech32(authority); err != nil {
 		panic(fmt.Errorf("invalid bank authority address: %w", err))
 	}
 
-	return Keeper{cdc: cdc, storeKey: storeKey, bankKeeper: bankKeeper, treasuryKeeper: treasuryKeeper, distributionKeeper: distributionKeeper, oracleKeeper: oracleKeeper, authority: authority}
+	return Keeper{cdc: cdc, storeKey: storeKey, bankKeeper: bankKeeper, treasuryKeeper: treasuryKeeper, distributionKeeper: distributionKeeper, authority: authority}
 }
 
 // InitGenesis initializes the tax module's state from a provided genesis

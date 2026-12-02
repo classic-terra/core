@@ -1,7 +1,6 @@
 package keeper_test
 
 import (
-	"fmt"
 	"testing"
 
 	sdkmath "cosmossdk.io/math"
@@ -23,18 +22,6 @@ import (
 	treasurykeeper "github.com/classic-terra/core/v4/x/treasury/keeper"
 )
 
-type fakeOracle map[string]sdkmath.LegacyDec
-
-func (f fakeOracle) GetLunaExchangeRate(_ sdk.Context, denom string) (sdkmath.LegacyDec, error) {
-	if denom == core.MicroLunaDenom {
-		return sdkmath.LegacyOneDec(), nil
-	}
-	if r, ok := f[denom]; ok {
-		return r, nil
-	}
-	return sdkmath.LegacyZeroDec(), fmt.Errorf("unknown denom %s", denom)
-}
-
 func setupKeeper(t *testing.T) (keeper.Keeper, sdk.Context) {
 	t.Helper()
 	k, ctx, _ := setupKeeperWithKey(t)
@@ -50,7 +37,6 @@ func setupKeeperWithKey(t *testing.T) (keeper.Keeper, sdk.Context, *storetypes.K
 	k := keeper.NewKeeper(
 		cdc, key,
 		bankkeeper.BaseKeeper{}, treasurykeeper.Keeper{}, distributionKeeper.Keeper{},
-		fakeOracle{"ukrw": sdkmath.LegacyNewDec(10)}, // 1 uluna = 10 ukrw
 		authtypes.NewModuleAddress(govtypes.ModuleName).String(),
 	)
 	require.NoError(t, k.SetParams(ctx, types.DefaultParams()))
@@ -195,21 +181,23 @@ func TestNoVolumeLowersRate(t *testing.T) {
 	require.Equal(t, state.CurrentRate, k.GetGraceBurnTaxRate(ctx))
 }
 
-func TestVolumeOfOtherDenomsValuedInLuna(t *testing.T) {
+func TestOnlyLunaVolumeIsCounted(t *testing.T) {
 	k, ctx := setupKeeper(t)
 	enableDynamic(t, k, ctx, testDynamicParams())
 
-	// 10,000 ukrw tax = 1,000 uluna = 100,000 uluna volume at 1%;
-	// denoms without exchange rate are ignored
+	// 1,000 uluna tax at 1% = 100,000 uluna volume. Legacy stable denoms are
+	// ignored: the oracle still prices them as pegged.
 	k.RecordBlockTaxProceeds(ctx, sdk.NewCoins(
+		sdk.NewInt64Coin("uusd", 10_000),
 		sdk.NewInt64Coin("ukrw", 10_000),
-		sdk.NewInt64Coin("unknown", 99_999),
 		sdk.NewInt64Coin(core.MicroLunaDenom, 1_000),
 	), sdkmath.LegacyNewDecWithPrec(1, 2))
-	k.UpdateDynamicBurnTaxRate(ctx)
+	require.Equal(t, sdkmath.LegacyNewDec(100_000), k.GetBlockVolume(ctx))
 
-	state, _ := k.GetDynamicBurnTaxState(ctx)
-	require.Equal(t, sdkmath.LegacyNewDec(200_000), state.VolumeEma)
+	// only non-luna taxes: nothing recorded
+	k.UpdateDynamicBurnTaxRate(ctx)
+	k.RecordBlockTaxProceeds(ctx, sdk.NewCoins(sdk.NewInt64Coin("uusd", 10_000)), sdkmath.LegacyNewDecWithPrec(1, 2))
+	require.True(t, k.GetBlockVolume(ctx).IsZero())
 }
 
 func TestRecordBlockTaxProceedsConsumesNoGas(t *testing.T) {

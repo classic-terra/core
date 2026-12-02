@@ -66,8 +66,8 @@ func (k Keeper) GetGraceBurnTaxRate(ctx sdk.Context) sdkmath.LegacyDec {
 	return types.GraceBurnTaxRate(params, state)
 }
 
-// RecordBlockTaxProceeds adds the taxable volume behind taxes, which were
-// levied at rate, to the volume of this block. The block volume is the input
+// RecordBlockTaxProceeds adds the taxable uluna volume behind taxes, which
+// were levied at rate, to the volume of this block. The block volume is the input
 // of the dynamic burn tax in EndBlock.
 //
 // The bookkeeping runs on an infinite gas meter so that it does not change the
@@ -82,7 +82,7 @@ func (k Keeper) RecordBlockTaxProceeds(ctx sdk.Context, taxes sdk.Coins, rate sd
 		return
 	}
 
-	volume := k.GetBlockVolume(ctx).Add(k.TaxProceedsToVolume(ctx, taxes, rate))
+	volume := k.GetBlockVolume(ctx).Add(k.TaxProceedsToVolume(taxes, rate))
 	ctx.KVStore(k.storeKey).Set(types.BlockVolumeKey, k.cdc.MustMarshal(&sdk.DecProto{Dec: volume}))
 }
 
@@ -106,30 +106,16 @@ func (k Keeper) clearBlockVolume(ctx sdk.Context) {
 }
 
 // TaxProceedsToVolume converts taxes collected at rate into the taxable volume
-// they were levied on, valued in uluna. Denoms without an oracle exchange rate
-// are ignored.
-func (k Keeper) TaxProceedsToVolume(ctx sdk.Context, proceeds sdk.Coins, rate sdkmath.LegacyDec) sdkmath.LegacyDec {
-	volume := sdkmath.LegacyZeroDec()
+// they were levied on, in uluna. Only uluna is counted: the oracle prices the
+// legacy stable denoms (uusd, ukrw, ...) as if they were still pegged, which
+// would overvalue their volume by orders of magnitude (USTC by ~200x at
+// current prices).
+func (k Keeper) TaxProceedsToVolume(proceeds sdk.Coins, rate sdkmath.LegacyDec) sdkmath.LegacyDec {
 	if !rate.IsPositive() {
-		return volume
+		return sdkmath.LegacyZeroDec()
 	}
 
-	for _, coin := range proceeds {
-		amount := sdkmath.LegacyNewDecFromInt(coin.Amount)
-
-		if coin.Denom != core.MicroLunaDenom {
-			exchangeRate, err := k.oracleKeeper.GetLunaExchangeRate(ctx, coin.Denom)
-			if err != nil || !exchangeRate.IsPositive() {
-				continue
-			}
-			// exchange rate is the price of 1 uluna in coin.Denom
-			amount = amount.Quo(exchangeRate)
-		}
-
-		volume = volume.Add(amount)
-	}
-
-	return volume.Quo(rate)
+	return sdkmath.LegacyNewDecFromInt(proceeds.AmountOf(core.MicroLunaDenom)).Quo(rate)
 }
 
 // UpdateDynamicBurnTaxRate is called in every EndBlock. It folds the taxable

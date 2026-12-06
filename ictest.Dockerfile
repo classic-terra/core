@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1
 
 ARG source=./
-ARG GO_VERSION="1.24.7"
+ARG GO_VERSION="1.25.14"
 ARG BUILDPLATFORM=linux/amd64
-ARG BASE_IMAGE="golang:${GO_VERSION}-alpine3.22"
+ARG BASE_IMAGE="golang:${GO_VERSION}-alpine3.23"
 FROM --platform=${BUILDPLATFORM} ${BASE_IMAGE} AS base
 
 ###############################################################################

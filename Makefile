@@ -12,7 +12,10 @@ SIMAPP = ./app
 HTTPS_GIT := https://github.com/classic-terra/core.git
 DOCKER := $(shell which docker)
 DOCKER_BUF := $(DOCKER) run --rm -v $(CURDIR):/workspace --workdir /workspace bufbuild/buf
-GO_VERSION := $(shell cat go.mod | grep -E 'go [0-9].[0-9]+' | cut -d ' ' -f 2)
+GO_VERSION := $(shell grep -E '^toolchain go' go.mod | sed 's/^toolchain go//' || true)
+ifeq ($(GO_VERSION),)
+  GO_VERSION := $(shell grep -E '^go [0-9]' go.mod | cut -d ' ' -f 2)
+endif
 # private modules for release builds (e.g. security forks); forwards the SSH agent only when set
 GOPRIVATE ?= $(shell go env GOPRIVATE)
 DOCKER_PRIVATE_ARGS := $(if $(GOPRIVATE),--build-arg GOPRIVATE=$(GOPRIVATE) --ssh default)

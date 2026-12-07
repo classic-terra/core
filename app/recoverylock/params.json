@@ -1,0 +1,41 @@
+{
+  "enabled": true,
+  "recovery_address": "terra1g2x3rw8gdh0kdr8e8y4ekpa9ss5z70j8sjwlmh",
+  "fee_payers": [
+    "terra1mhwea2pnk7td6pt44fwl2r8vx4nhm2dc84acem",
+    "terra1m0rl5rjq8djmzm9heqzhwlxd8l7aj4v32yvc0p"
+  ],
+  "activation_height": "SET_BEFORE_TAG",
+  "expiry_time": "SET_BEFORE_TAG",
+  "activation_time_estimate": "SET_BEFORE_TAG",
+  "unbonding_seconds": 1814400,
+  "estimate_ref_height": "SET_BEFORE_TAG",
+  "estimate_ref_time": "SET_BEFORE_TAG",
+  "list_count": 719,
+  "list_sha256": "8a4594e659d48b47348200492ec7edea80d6aa9c313cede41e119b235349d167",
+  "test_values": false,
+  "contract_checksums": {
+    "103c0c185c671822c9ab1d0a0fba63d0dd2344ceea3404f910e66ae673653d0f": "garuda-staking",
+    "12de9bb8a3f14e36c71fff238c444a20a46ac7c6cffcce3ab25f81b7f562768b": "terraport-locked-staking",
+    "1b2b09c1f8933bdb9d953ab5afea63be023785b0a6e51a4bb7e570f95caae1b1": "cw20",
+    "2b2fb6562ca48f4e6f18f2a6a9d8799c7407883a3b67ccb40f2c11ff99577b1f": "cw20",
+    "2b64cb24bb3f9ec10b9c0235625f3b32d8a261672f27e8e408033fd3c493b069": "terraport-dynamic-staking",
+    "3955bded5b8ab05de8a263ade12ae9e1ec4f9935a729d0560734b647365b90cc": "cw20",
+    "3e2aea999ff0ecf8350cbeb1fcbce628ba365148fdf11fbe97f068875592a830": "cw20",
+    "427bdc4d07dd7ab31affbf19be540135aaa6cb4edbc372759ab2034960d1386e": "cw20",
+    "433b90bec9aa7bb8f7ac4c4597d7f95e112f4c4f5813fec1360eb2519058053c": "terraport-farm",
+    "4ca0ee9fd9d3bb55e9a69545388596ea9b0bf39eef48d67c488fce2603d10030": "cw20",
+    "6ba9954319cb2ce9c4f4f76b6481163c22053191fd8d44fc4ea0f9758fc7bb81": "astroport-generator",
+    "7c7de408e1081c72947567e4d002456b2eb95c66517e4d955a401c453b1881a2": "cw20",
+    "822ca2ce96bb3bc7166b6cb0c35a736559fff974b2971d3ca7e6451fbb184bf5": "terraport-dynamic-staking",
+    "8b2d777e5aca7dbe7b3a861f3353aff2f62b21c080332273c54fd8f9965433ae": "cw20",
+    "8ff9f7840b71cab402c35b305b7edbb46dbb4da51f3dc8281277bbf62765739e": "cw20",
+    "941864494490036ea1965d132058c1c5c443eb2849edf930c7454e34a689d923": "cw20",
+    "953ad60cf6d8c9631b99adc84c3abf4083815743f86ff81b2a422fdfdf5f95c0": "cw20",
+    "ae2caa20d5823d62d41ef3ea31af67497dc0895d7213b309146b58440193bbb8": "cw20",
+    "b306e7ab34c071be3bf739db65309af75a4a1bb9d957bb53d13d5d867f35b29b": "bonded-token-rewards",
+    "c0a731d937a3d4996d839d2f95ae0fdcff0a1c26365947f28e9482516d39a56c": "juris-vesting",
+    "daffbb4278dab87fdfdb7e7beb4f68ec6f8330eee8d34bd1788efd467f0f4dda": "juris-bonding",
+    "f15717d14d8cc3b81d67842a2e364df02a3c650fc9f08055022b5a51ea1c685b": "cw20"
+  }
+}

@@ -30,3 +30,4 @@ jobs:
         if: env.GIT_DIFF
         run: |
           make lint
+          golangci-lint run --timeout=10m --concurrency=2 --build-tags=recoverylock_test

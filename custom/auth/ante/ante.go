@@ -6,6 +6,7 @@ import (
 	txsigning "cosmossdk.io/x/tx/signing"
 	wasmkeeper "github.com/CosmWasm/wasmd/x/wasm/keeper"
 	wasmtypes "github.com/CosmWasm/wasmd/x/wasm/types"
+	"github.com/classic-terra/core/v4/app/recoverylock"
 	dyncommante "github.com/classic-terra/core/v4/x/dyncomm/ante"
 	dyncommkeeper "github.com/classic-terra/core/v4/x/dyncomm/keeper"
 	taxkeeper "github.com/classic-terra/core/v4/x/tax/keeper"
@@ -43,6 +44,9 @@ type HandlerOptions struct {
 	StakingKeeper          *stakingkeeper.Keeper
 	TaxKeeper              *taxkeeper.Keeper
 	Cdc                    codec.BinaryCodec
+	// RecoveryLock is nil unless the embedded recovery lock configuration is
+	// enabled; a nil lock adds no decorator.
+	RecoveryLock *recoverylock.Lock
 }
 
 // NewAnteHandler returns an AnteHandler that checks and increments sequence
@@ -81,7 +85,7 @@ func NewAnteHandler(options HandlerOptions) (sdk.AnteHandler, error) {
 		return nil, errorsmod.Wrap(sdkerrors.ErrLogic, "tax handler is required for ante builder")
 	}
 
-	return sdk.ChainAnteDecorators(
+	anteDecorators := []sdk.AnteDecorator{
 		ante.NewSetUpContextDecorator(), // outermost AnteDecorator. SetUpContext must be called first
 		wasmkeeper.NewLimitSimulationGasDecorator(options.WasmConfig.SimulationGasLimit),
 		wasmkeeper.NewCountTXDecorator(options.TXCounterStore),
@@ -95,6 +99,12 @@ func NewAnteHandler(options HandlerOptions) (sdk.AnteHandler, error) {
 		NewIBCTransferSpamPreventionDecorator(), // prevents spamming IBC transfer tx with long memo and receiver
 		// MinInitialDepositDecorator prevents submitting governance proposal low initial deposit
 		NewMinInitialDepositDecorator(options.GovKeeper, options.TreasuryKeeper),
+	}
+	if options.RecoveryLock != nil {
+		// before fee and tax deduction and signature checks; nil when the lock is disabled
+		anteDecorators = append(anteDecorators, recoverylock.Decorator{L: options.RecoveryLock})
+	}
+	anteDecorators = append(anteDecorators,
 		ante.NewConsumeGasForTxSizeDecorator(options.AccountKeeper),
 		NewFeeDecorator(options.AccountKeeper, options.BankKeeper, options.FeegrantKeeper, options.TaxExemptionKeeper, options.TreasuryKeeper, options.DistributionKeeper, *options.TaxKeeper),
 		dyncommante.NewDyncommDecorator(options.Cdc, options.DyncommKeeper, options.StakingKeeper),
@@ -106,5 +116,11 @@ func NewAnteHandler(options HandlerOptions) (sdk.AnteHandler, error) {
 		ante.NewSigVerificationDecorator(options.AccountKeeper, options.SignModeHandler),
 		ante.NewIncrementSequenceDecorator(options.AccountKeeper),
 		ibcante.NewRedundantRelayDecorator(&options.IBCKeeper),
-	), nil
+	)
+
+	if options.RecoveryLock != nil {
+		anteDecorators = append(anteDecorators, recoverylock.ContractDecorator{L: options.RecoveryLock})
+	}
+
+	return sdk.ChainAnteDecorators(anteDecorators...), nil
 }

@@ -15,6 +15,7 @@ import (
 	wasm "github.com/CosmWasm/wasmd/x/wasm"
 	wasmkeeper "github.com/CosmWasm/wasmd/x/wasm/keeper"
 	wasmtypes "github.com/CosmWasm/wasmd/x/wasm/types"
+	"github.com/classic-terra/core/v4/app/recoverylock"
 	customstaking "github.com/classic-terra/core/v4/custom/staking"
 	customwasmkeeper "github.com/classic-terra/core/v4/custom/wasm/keeper"
 	terrawasm "github.com/classic-terra/core/v4/wasmbinding"
@@ -109,6 +110,10 @@ type AppKeepers struct {
 	Ics20WasmHooks  *ibchooks.WasmHooks
 	IBCHooksWrapper *ibchooks.ICS4Middleware
 	TransferStack   ibctransfer.IBCModule
+
+	// RecoveryLock is nil unless the embedded recovery lock configuration is
+	// enabled (see app/recoverylock).
+	RecoveryLock *recoverylock.Lock
 }
 
 func NewAppKeepers(
@@ -206,10 +211,22 @@ func NewAppKeepers(
 		authtypes.NewModuleAddress(govtypes.ModuleName).String(),
 		sdklog.NewNopLogger(),
 	)
+
+	// Select the recovery manifest for the app chain ID.
+	lockConfig := recoverylock.ConfigForApp(bApp.ChainID(), accAddrCodec, appKeepers.BlacklistedAccAddrs(maccPerms, allowedReceivingModAcc), bApp.Logger(), appOpts)
+	appKeepers.RecoveryLock = recoverylock.New(lockConfig, appCodec, accAddrCodec, &appKeepers.DistrKeeper, &appKeepers.TaxKeeper, bApp.LastBlockHeight)
+	var dispatchRouter baseapp.MessageRouter = bApp.MsgServiceRouter()
+	var stakingBank stakingtypes.BankKeeper = appKeepers.BankKeeper
+	if appKeepers.RecoveryLock != nil {
+		appKeepers.BankKeeper.AppendSendRestriction(appKeepers.RecoveryLock.SendRestriction())
+		dispatchRouter = recoverylock.Router{Inner: dispatchRouter, L: appKeepers.RecoveryLock}
+		stakingBank = recoverylock.StakingBank{BankKeeper: appKeepers.BankKeeper, L: appKeepers.RecoveryLock}
+	}
+
 	appKeepers.AuthzKeeper = authzkeeper.NewKeeper(
 		runtime.NewKVStoreService(appKeepers.keys[authzkeeper.StoreKey]),
 		appCodec,
-		bApp.MsgServiceRouter(),
+		dispatchRouter,
 		appKeepers.AccountKeeper,
 	)
 	appKeepers.FeeGrantKeeper = feegrantkeeper.NewKeeper(
@@ -221,7 +238,7 @@ func NewAppKeepers(
 		appCodec,
 		runtime.NewKVStoreService(appKeepers.keys[stakingtypes.StoreKey]),
 		appKeepers.AccountKeeper,
-		appKeepers.BankKeeper,
+		stakingBank,
 		authtypes.NewModuleAddress(govtypes.ModuleName).String(),
 		valAddrCodec,
 		valConsAddrCodec,
@@ -262,9 +279,18 @@ func NewAppKeepers(
 
 	// register the staking hooks
 	// NOTE: stakingKeeper above is passed by reference, so that it will contain these hooks
-	appKeepers.StakingKeeper.SetHooks(
-		stakingtypes.NewMultiStakingHooks(customstaking.NewTerraStakingHooks(*appKeepers.StakingKeeper), appKeepers.DistrKeeper.Hooks(), appKeepers.SlashingKeeper.Hooks()),
-	)
+	stakingHooks := []stakingtypes.StakingHooks{
+		customstaking.NewTerraStakingHooks(*appKeepers.StakingKeeper),
+		appKeepers.DistrKeeper.Hooks(),
+		appKeepers.SlashingKeeper.Hooks(),
+	}
+	if appKeepers.RecoveryLock != nil {
+		// must run before the distribution hooks
+		stakingHooks = append([]stakingtypes.StakingHooks{
+			recoverylock.StakingHooks{L: appKeepers.RecoveryLock},
+		}, stakingHooks...)
+	}
+	appKeepers.StakingKeeper.SetHooks(stakingtypes.NewMultiStakingHooks(stakingHooks...))
 
 	// Create IBC Keeper (v10 signature)
 	appKeepers.IBCKeeper = ibckeeper.NewKeeper(
@@ -290,7 +316,7 @@ func NewAppKeepers(
 		appKeepers.IBCHooksWrapper, // ICS4Wrapper from ibc-hooks
 		appKeepers.IBCKeeper.ChannelKeeper,
 		appKeepers.AccountKeeper,
-		bApp.MsgServiceRouter(),
+		dispatchRouter,
 		bApp.GRPCQueryRouter(),
 		authtypes.NewModuleAddress(govtypes.ModuleName).String(),
 	)
@@ -301,7 +327,7 @@ func NewAppKeepers(
 		appKeepers.GetSubspace(icacontrollertypes.SubModuleName),
 		appKeepers.IBCHooksWrapper, // ICS4Wrapper from ibc-hooks
 		appKeepers.IBCKeeper.ChannelKeeper,
-		bApp.MsgServiceRouter(),
+		dispatchRouter,
 		authtypes.NewModuleAddress(govtypes.ModuleName).String(),
 	)
 
@@ -357,9 +383,13 @@ func NewAppKeepers(
 	)
 	appKeepers.Ics20WasmHooks = &wasmHooks
 
+	var receiveHooks ibchooks.Hooks = appKeepers.Ics20WasmHooks
+	if appKeepers.RecoveryLock != nil {
+		receiveHooks = recoverylock.IBCHooks{WasmHooks: appKeepers.Ics20WasmHooks, L: appKeepers.RecoveryLock}
+	}
 	hooksMiddleware := ibchooks.NewICS4Middleware(
 		appKeepers.IBCKeeper.ChannelKeeper,
-		appKeepers.Ics20WasmHooks,
+		receiveHooks,
 	)
 	appKeepers.IBCHooksWrapper = &hooksMiddleware
 
@@ -370,7 +400,7 @@ func NewAppKeepers(
 		appKeepers.GetSubspace(ibctransfertypes.ModuleName),
 		appKeepers.IBCHooksWrapper,         // ICS4Wrapper (hooks)
 		appKeepers.IBCKeeper.ChannelKeeper, // ChannelKeeper
-		bApp.MsgServiceRouter(),            // MessageRouter
+		dispatchRouter,                     // MessageRouter
 		appKeepers.AccountKeeper,
 		appKeepers.BankKeeper,
 		authtypes.NewModuleAddress(govtypes.ModuleName).String(),
@@ -384,7 +414,7 @@ func NewAppKeepers(
 	wasmVMConfig := wasmtypes.VMConfig{}
 
 	wasmMsgHandler := customwasmkeeper.NewMessageHandler(
-		bApp.MsgServiceRouter(),
+		dispatchRouter,
 		&appKeepers.WasmKeeper,
 		appKeepers.IBCHooksWrapper,
 		appKeepers.IBCKeeper.ChannelKeeperV2,
@@ -420,23 +450,27 @@ func NewAppKeepers(
 		appKeepers.AccountKeeper,
 		appKeepers.BankKeeper,
 		appKeepers.StakingKeeper,
-		distrkeeper.NewQuerier(appKeepers.DistrKeeper),           // DistributionKeeper
-		appKeepers.IBCHooksWrapper,                               // ICS4Wrapper (hooks)
-		appKeepers.IBCKeeper.ChannelKeeper,                       // ChannelKeeper
-		appKeepers.IBCKeeper.ChannelKeeperV2,                     // ChannelKeeperV2
-		appKeepers.TransferKeeper,                                // ICS20TransferPortSource
-		bApp.MsgServiceRouter(),                                  // MessageRouter
-		bApp.GRPCQueryRouter(),                                   // GRPCQueryRouter
-		wasmDir,                                                  // homeDir
-		wasmNodeConfig,                                           // NodeConfig
-		wasmVMConfig,                                             // VMConfig
-		append(wasmkeeper.BuiltInCapabilities(), "terra"),        // availableCapabilities
+		distrkeeper.NewQuerier(appKeepers.DistrKeeper),    // DistributionKeeper
+		appKeepers.IBCHooksWrapper,                        // ICS4Wrapper (hooks)
+		appKeepers.IBCKeeper.ChannelKeeper,                // ChannelKeeper
+		appKeepers.IBCKeeper.ChannelKeeperV2,              // ChannelKeeperV2
+		appKeepers.TransferKeeper,                         // ICS20TransferPortSource
+		dispatchRouter,                                    // MessageRouter
+		bApp.GRPCQueryRouter(),                            // GRPCQueryRouter
+		wasmDir,                                           // homeDir
+		wasmNodeConfig,                                    // NodeConfig
+		wasmVMConfig,                                      // VMConfig
+		append(wasmkeeper.BuiltInCapabilities(), "terra"), // availableCapabilities
 		authtypes.NewModuleAddress(govtypes.ModuleName).String(), // authority
 		wasmOpts..., // Options
 	)
 
 	// AFTER wasm set contractKeeper for ics20 wasm hook
 	appKeepers.Ics20WasmHooks.ContractKeeper = &appKeepers.WasmKeeper
+	if appKeepers.RecoveryLock != nil {
+		appKeepers.RecoveryLock.SetContractQuerier(&appKeepers.WasmKeeper)
+		appKeepers.RecoveryLock.SetContractCodes(&appKeepers.WasmKeeper)
+	}
 
 	// register the proposal types
 	govRouter := appKeepers.newGovRouter()

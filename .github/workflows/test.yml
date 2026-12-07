@@ -33,6 +33,9 @@ jobs:
       - name: test & coverage report creation
         run: |
           go test ./... -mod=readonly -timeout 12m -race -coverprofile=coverage.txt -covermode=atomic -tags='ledger test_ledger_mock'
+      - name: recovery lock tests
+        run: |
+          go test ./app/recoverylock/... -run=RecoveryLock -mod=readonly -timeout 12m -race -tags='ledger test_ledger_mock recoverylock_test'
 
   liveness-test:
     runs-on: ubuntu-latest

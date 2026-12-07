@@ -12,6 +12,7 @@ import (
 	wasmtypes "github.com/CosmWasm/wasmd/x/wasm/types"
 	"github.com/classic-terra/core/v4/app"
 	appparams "github.com/classic-terra/core/v4/app/params"
+	"github.com/classic-terra/core/v4/app/recoverylock"
 	core "github.com/classic-terra/core/v4/types"
 	dyncommtypes "github.com/classic-terra/core/v4/x/dyncomm/types"
 	markettypes "github.com/classic-terra/core/v4/x/market/types"
@@ -226,7 +227,7 @@ func setup(chainID string) (*app.TerraApp, app.GenesisState) {
 		map[int64]bool{},
 		baseDir,
 		encCdc,
-		simtestutil.EmptyAppOptions{},
+		recoverylock.InMemoryTestAppOptions(simtestutil.EmptyAppOptions{}),
 		emptyWasmOpts,
 		baseapp.SetChainID(chainID),
 	)

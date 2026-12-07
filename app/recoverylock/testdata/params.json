@@ -1,0 +1,33 @@
+{
+  "enabled": true,
+  "recovery_addresses": {
+    "terra1p8v4sd70qvvg737wthgeuafc7hh20uf52glk5u": "terra1ksdgkxhjctrgxrz6lw232f92fq7sr3hp380xwx",
+    "terra1udx7a8ujgc6h95qt9cpxdrcu4t5nkz8sc96sgz": "terra1ksdgkxhjctrgxrz6lw232f92fq7sr3hp380xwx",
+    "terra19pl7sv85wc6hhrn9rtgu3p96yczdwft5swtpxg": "terra1ksdgkxhjctrgxrz6lw232f92fq7sr3hp380xwx"
+  },
+  "fee_payers": [
+    "terra1j03vl40hflp3vqnww596qt0vxp9arzzwrug9v2",
+    "terra14a2cwlzs3xhkaysy6j98yp2c6fgnr8wx6j427j",
+    "terra1qpwtnpt5fj8fgt9t62ymeunr2hax4f5gyx9awe",
+    "terra10zqegayvn827uccv6yzrhxwh9sq2h4jpd9p77k",
+    "terra1wz6rx30vj0t6yr8as4axrd3zjpln8kczl30azk",
+    "terra16n6yq5e8wz47cywl0ezj22r4xw5yypw75wrclm",
+    "terra10swdqw97ntnv0wz3hmeujgaxhccn3g7gsm4u46",
+    "terra1v03vs0xrdkqpmz2s0s25092dzckeqdh9vfxgfe"
+  ],
+  "activation_height": 20,
+  "expiry_time": 4102444800,
+  "list_sha256": "8c5c6cd402f931a847c143ec50fe25f6eed5402a82f20143cee3a71dd1440f7b",
+  "list_count": 3,
+  "test_values": true,
+  "contract_checksums": {
+    "5e2c134c8c23d7cf8854d133312d17958d14009f51e045f56a5328270cf34a5b": "cw20",
+    "09b732893e3d6738cb73faf5dfb3303ebd63c8bd5990ceef11f54eb310221078": "cw721",
+    "6d149e3b0af7f28bd1c381b4295f4474ed302be845712eda4022a69cd5b64353": "cw20-stake",
+    "a4161d2f736e57a7f64a0f5fcce804f1417fd6322cdcbb2b61dcec2a6648c5c9": "cw20-stake-external-rewards",
+    "ecf882562f7f814c13206b71c1488dc26fad60f22d82e88e6c71b6414d6e601b": "dao-voting-token-staked",
+    "26aeb4c1e276c2cd488af294da77ac391df7c87bcc5c8887dba43701ad2fe067": "dao-voting-cw721-staked",
+    "99170abd7df175e072ec7128138e439b4a61b6625dab938fe3260d64337d4fae": "wyndex-stake",
+    "b835334ba1a9b2f8365081b6863fb789608f1fdc1013fcbf6805d2e303cc6930": "wynd-stake"
+  }
+}

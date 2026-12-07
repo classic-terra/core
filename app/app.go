@@ -18,6 +18,7 @@ import (
 	"github.com/classic-terra/core/v4/app/keepers"
 	appmempool "github.com/classic-terra/core/v4/app/mempool"
 	terraappparams "github.com/classic-terra/core/v4/app/params"
+	"github.com/classic-terra/core/v4/app/recoverylock"
 	// upgrades
 	"github.com/classic-terra/core/v4/app/upgrades"
 	// v9 had been used by tax2gas and has to be skipped
@@ -74,6 +75,7 @@ import (
 	authtx "github.com/cosmos/cosmos-sdk/x/auth/tx"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	paramstypes "github.com/cosmos/cosmos-sdk/x/params/types"
+	gogogrpc "github.com/cosmos/gogoproto/grpc"
 	clienttypes "github.com/cosmos/ibc-go/v10/modules/core/02-client/types"
 	ibcexported "github.com/cosmos/ibc-go/v10/modules/core/exported"
 	"github.com/gorilla/mux"
@@ -248,7 +250,11 @@ func NewTerraApp(
 
 	// NOTE: PreBlocker is supported in SDK v0.50; if needed, enable via BaseApp.SetPreBlocker.
 
-	app.configurator = module.NewConfigurator(app.appCodec, app.MsgServiceRouter(), app.GRPCQueryRouter())
+	var msgServices gogogrpc.Server = app.MsgServiceRouter()
+	if app.RecoveryLock != nil {
+		msgServices = recoverylock.MsgServices{Inner: msgServices, L: app.RecoveryLock}
+	}
+	app.configurator = module.NewConfigurator(app.appCodec, msgServices, app.GRPCQueryRouter())
 	err := app.mm.RegisterServices(app.configurator)
 	if err != nil {
 		panic(err)
@@ -305,6 +311,7 @@ func NewTerraApp(
 			StakingKeeper:      app.StakingKeeper,
 			TaxKeeper:          &app.TaxKeeper,
 			Cdc:                app.appCodec,
+			RecoveryLock:       app.RecoveryLock,
 		},
 	)
 	if err != nil {

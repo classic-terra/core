@@ -28,6 +28,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Validate recovery lock manifest
+        run: go run -mod=readonly ./app/recoverylock/cmd/checkmanifest
       - name: Set version tag
         run: echo "VERSION=$(echo ${{github.ref_name}} | sed 's/^v//')" >> $GITHUB_ENV
       - name: Build ${{matrix.build_type}}

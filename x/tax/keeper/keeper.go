@@ -50,14 +50,30 @@ func (k Keeper) InitGenesis(ctx sdk.Context, genState *types.GenesisState) {
 		panic(err)
 	}
 
-	k.SetParams(ctx, genState.Params)
+	if err := k.SetParams(ctx, genState.Params); err != nil {
+		panic(err)
+	}
+
+	if genState.Params.DynamicBurnTaxEnabled {
+		if genState.DynamicBurnTaxState != nil {
+			k.SetDynamicBurnTaxState(ctx, *genState.DynamicBurnTaxState)
+		} else {
+			k.InitDynamicBurnTaxState(ctx, genState.Params)
+		}
+	}
 }
 
 // ExportGenesis returns the tax module's exported genesis.
 func (k Keeper) ExportGenesis(ctx sdk.Context) *types.GenesisState {
-	return &types.GenesisState{
+	genState := &types.GenesisState{
 		Params: k.GetParams(ctx),
 	}
+
+	if state, found := k.GetDynamicBurnTaxState(ctx); found {
+		genState.DynamicBurnTaxState = &state
+	}
+
+	return genState
 }
 
 // Logger returns a module-specific logger.
@@ -74,13 +90,35 @@ func (k Keeper) GetGasPrices(ctx sdk.Context) sdk.DecCoins {
 	return k.GetParams(ctx).GasPrices.Sort()
 }
 
+// GetBurnTaxRate returns the burn tax rate that applies in the current block:
+// the dynamic rate if the dynamic burn tax is enabled, else the static
+// burn_tax_rate param.
+//
+// The lookup runs on an infinite gas meter: it happens on every taxed
+// transaction, and its cost must not depend on the size of the tax params or
+// on whether the dynamic burn tax is enabled. Otherwise transfers sent with a
+// fixed gas limit could start running out of gas after the upgrade.
 func (k Keeper) GetBurnTaxRate(ctx sdk.Context) sdkmath.LegacyDec {
-	return k.GetParams(ctx).BurnTaxRate
+	ctx = ctx.WithGasMeter(storetypes.NewInfiniteGasMeter())
+	params := k.GetParams(ctx)
+	if !params.DynamicBurnTaxEnabled {
+		return params.BurnTaxRate
+	}
+
+	if state, found := k.GetDynamicBurnTaxState(ctx); found {
+		return types.ClampBurnTaxRate(params, state.CurrentRate)
+	}
+
+	return params.BurnTaxRate
 }
 
 func (k Keeper) ComputeTax(ctx sdk.Context, amount sdk.Coins) sdk.Coins {
+	return k.computeTaxWithRate(ctx, amount, k.GetBurnTaxRate(ctx))
+}
+
+func (k Keeper) computeTaxWithRate(ctx sdk.Context, amount sdk.Coins, rate sdkmath.LegacyDec) sdk.Coins {
 	// use unified tax computation logic; simulate=false in keeper context
-	return types.ComputeTaxes(ctx, amount, k.GetBurnTaxRate(ctx), false, k.treasuryKeeper)
+	return types.ComputeTaxes(ctx, amount, rate, false, k.treasuryKeeper)
 }
 
 // DeductTax deducts tax from the sender and processes tax splits
@@ -98,7 +136,8 @@ func (k Keeper) DeductTax(
 		return amount, nil
 	}
 
-	taxes := k.ComputeTax(ctx, amount)
+	rate := k.GetBurnTaxRate(ctx)
+	taxes := k.computeTaxWithRate(ctx, amount, rate)
 	netAmount := amount.Sub(taxes...)
 
 	if !taxes.IsZero() && !skipDeduct {
@@ -114,6 +153,7 @@ func (k Keeper) DeductTax(
 
 		// Record tax proceeds
 		k.treasuryKeeper.RecordEpochTaxProceeds(ctx, taxes)
+		k.RecordBlockTaxProceeds(ctx, taxes, rate)
 		ctx.EventManager().EmitEvent(
 			sdk.NewEvent(
 				types.EventTypeTax,

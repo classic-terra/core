@@ -20,3 +20,15 @@ func (k Keeper) BurnTaxRate(c context.Context, _ *types.QueryBurnTaxRateRequest)
 	ctx := sdk.UnwrapSDKContext(c)
 	return &types.QueryBurnTaxRateResponse{TaxRate: k.GetBurnTaxRate(ctx)}, nil
 }
+
+// DynamicBurnTax queries the state of the dynamic burn tax
+func (k Keeper) DynamicBurnTax(c context.Context, _ *types.QueryDynamicBurnTaxRequest) (*types.QueryDynamicBurnTaxResponse, error) {
+	ctx := sdk.UnwrapSDKContext(c)
+	res := &types.QueryDynamicBurnTaxResponse{Enabled: k.GetParams(ctx).DynamicBurnTaxEnabled}
+
+	if state, found := k.GetDynamicBurnTaxState(ctx); found && res.Enabled {
+		res.State = &state
+	}
+
+	return res, nil
+}

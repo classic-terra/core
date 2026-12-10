@@ -2,6 +2,7 @@ package post
 
 import (
 	errorsmod "cosmossdk.io/errors"
+	sdkmath "cosmossdk.io/math"
 	authante "github.com/classic-terra/core/v4/custom/auth/ante"
 	taxkeeper "github.com/classic-terra/core/v4/x/tax/keeper"
 	taxtypes "github.com/classic-terra/core/v4/x/tax/types"
@@ -65,6 +66,13 @@ func (dd TaxDecorator) PostHandle(ctx sdk.Context, tx sdk.Tx, simulate, success 
 	}
 	// Record tax proceeds
 	dd.treasuryKeeper.RecordEpochTaxProceeds(ctx, dueTax)
+	// the ante handler stores the rate the due tax was computed with (the
+	// current rate, or the previous one if the fee only covered that)
+	taxRate, ok := ctx.Value(taxtypes.ContextKeyTaxRate).(sdkmath.LegacyDec)
+	if !ok {
+		taxRate = dd.taxKeeper.GetBurnTaxRate(ctx)
+	}
+	dd.taxKeeper.RecordBlockTaxProceeds(ctx, dueTax, taxRate)
 
 	return next(ctx, tx, simulate, success)
 }

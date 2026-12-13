@@ -8,7 +8,6 @@ import (
 	sdkmath "cosmossdk.io/math"
 	storetypes "cosmossdk.io/store/types"
 	oracletypes "github.com/classic-terra/core/v4/x/oracle/types"
-	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	servertypes "github.com/cosmos/cosmos-sdk/server/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	slashingtypes "github.com/cosmos/cosmos-sdk/x/slashing/types"
@@ -22,7 +21,14 @@ func (app *TerraApp) ExportAppStateAndValidators(
 	forZeroHeight bool, jailAllowedAddrs, modulesToExport []string,
 ) (servertypes.ExportedApp, error) {
 	// as if they could withdraw from the start of the next block
-	ctx := app.NewContextLegacy(true, cmtproto.Header{Height: app.LastBlockHeight()})
+	// A fresh process has no committed header in CheckTx state. Recover both
+	// height and time from the committed store before withdrawing rewards or
+	// rebuilding validator queues for a zero-height export.
+	ctx, err := app.CreateQueryContext(app.LastBlockHeight(), false)
+	if err != nil {
+		return servertypes.ExportedApp{}, err
+	}
+	ctx = ctx.WithGasMeter(storetypes.NewInfiniteGasMeter())
 
 	// We export at last height + 1, because that's the height at which
 	// Tendermint will start InitChain.

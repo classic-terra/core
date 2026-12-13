@@ -21,6 +21,7 @@ import (
 	// upgrades
 	"github.com/classic-terra/core/v4/app/upgrades"
 	// v9 had been used by tax2gas and has to be skipped
+	ustcstakingupgrade "github.com/classic-terra/core/v4/app/upgrades/ustc_staking"
 	v10_1 "github.com/classic-terra/core/v4/app/upgrades/v10_1"
 	v11 "github.com/classic-terra/core/v4/app/upgrades/v11"
 	v11_1 "github.com/classic-terra/core/v4/app/upgrades/v11_1"
@@ -113,6 +114,8 @@ var (
 		v14_3.Upgrade,
 		v14_4.Upgrade,
 		v14_5.Upgrade,
+		ustcstakingupgrade.Upgrade,
+		ustcstakingupgrade.ExistingStoreUpgrade,
 	}
 
 	// Forks defines forks to be applied to the network
@@ -407,7 +410,14 @@ func (app *TerraApp) InitChainer(ctx sdk.Context, req *abci.RequestInitChain) (*
 	}
 	app.UpgradeKeeper.SetModuleVersionMap(ctx, app.mm.GetVersionMap())
 	ctx.Logger().Debug("init genesis", "genesisState", genesisState)
-	return app.mm.InitGenesis(ctx, app.appCodec, genesisState)
+	res, err := app.mm.InitGenesis(ctx, app.appCodec, genesisState)
+	if err != nil {
+		return nil, err
+	}
+	if err := app.UstcStakingKeeper.ValidateState(ctx); err != nil {
+		return nil, err
+	}
+	return res, nil
 }
 
 // LoadHeight loads a particular height

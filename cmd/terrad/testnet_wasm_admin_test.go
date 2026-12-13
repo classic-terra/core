@@ -8,7 +8,10 @@ import (
 )
 
 func TestParseWasmAdminOverrides(t *testing.T) {
-	sdk.GetConfig().SetBech32PrefixForAccount("terra", "terrapub")
+	// NewRootCmd seals the global config, so another test may already have set it.
+	if sdk.GetConfig().GetBech32AccountAddrPrefix() != "terra" {
+		sdk.GetConfig().SetBech32PrefixForAccount("terra", "terrapub")
+	}
 
 	contract := "terra1anagcnqamh6jfym8emajk8f6kk0uvjusvzss9cx55t4k4js4rjrs3x8t98"
 	contract2 := "terra13w6cruzc0xkdhpmrnspr5j282x3wyx0m4f6kjnr65tpq63usn8eqp5emy4"

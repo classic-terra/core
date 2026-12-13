@@ -20,6 +20,7 @@ tools/bin/*
 examples/build/*
 docs/_build
 tools-stamp
+terrad_ustc_staking
 
 # Data - ideally these don't exist
 examples/basecoin/app/data
@@ -59,3 +60,25 @@ CLAUDE.md
 
 # CI cache (populated during Docker builds)
 .cache/
+
+# Local Graphify artifacts
+/graphify-out/
+__pycache__/
+
+# Local USTC staking and Superpowers working documents
+/docs/superpowers/*
+!/docs/superpowers/specs/
+!/docs/superpowers/plans/
+/docs/superpowers/specs/*
+/docs/superpowers/plans/*
+!/docs/superpowers/specs/2026-10-13-ustc-staking-streaming-rewards-design.md
+!/docs/superpowers/plans/2026-10-13-ustc-staking-streaming-rewards.md
+/docs/ustc-staking/archive/
+/docs/ustc-staking/briefings/*
+!/docs/ustc-staking/briefings/c-suite-briefing.md
+!/docs/ustc-staking/briefings/technical-advisor-briefing.md
+protodoc-markdown.tmpl
+
+# Derived simulation and Swagger generation artifacts
+/simulation-logs/
+/tmp-swagger-gen/

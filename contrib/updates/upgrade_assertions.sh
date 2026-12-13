@@ -9,7 +9,8 @@ assert_plan() { jq -e --arg name "$2" --arg height "$3" '.plan.name == $name and
 assert_applied() { jq -e --arg height "$2" '(.height|tostring)==$height' <<< "$1" >/dev/null; }
 assert_candidate() {
     [[ -n "$1" && "$1" == "$2" ]] || return 1
-    jq -e --arg version "$4" '.result.response.version==$version' <<< "$3" >/dev/null
+    # Builds without GIT_VERSION omit the version field; the hash above still identifies them.
+    jq -e --arg version "$4" '(.result.response.version // "")==$version' <<< "$3" >/dev/null
 }
 assert_height() { jq -e --argjson height "$2" '((.sync_info // .SyncInfo).latest_block_height|tonumber)>=$height' <<< "$1" >/dev/null; }
 assert_common_hash() { [[ -n "$1" && "$1" == "$2" ]]; }
@@ -31,18 +32,26 @@ prepare_upgrade_genesis() {
 import json,sys
 from pathlib import Path
 p=Path(sys.argv[1]); g=json.loads(p.read_text()); s=g['app_state']
-s['gov']['params']['voting_period']='60s'
+gov=s['gov']['params']; gov['voting_period']='60s'
+# `terrad testnet` bonds and funds accounts in `stake` only. Fees and deposits are
+# paid in uluna, as on mainnet. The gentxs are signed, so the bond denom stays.
+for key in ('min_deposit','expedited_min_deposit'):
+    for coin in gov.get(key,[]): coin['denom']='uluna'
 bank=s['bank']; entries=[b for b in bank['balances'] if b['address']==sys.argv[2]]
 if len(entries)!=1: raise SystemExit('expected exactly one funded node1 account')
-def add(coins):
-    found=[c for c in coins if c['denom']=='uusd']
-    if len(found)>1: raise SystemExit('duplicate uusd genesis coin')
-    if found: found[0]['amount']=str(int(found[0]['amount'])+1000000)
-    else: coins.append({'denom':'uusd','amount':'1000000'})
+def add(coins,denom,amount):
+    found=[c for c in coins if c['denom']==denom]
+    if len(found)>1: raise SystemExit(f'duplicate {denom} genesis coin')
+    if found: found[0]['amount']=str(int(found[0]['amount'])+amount)
+    else: coins.append({'denom':denom,'amount':str(amount)})
     coins.sort(key=lambda c:c['denom'])
-add(entries[0]['coins'])
-# An empty supply means SDK derives it. Preserve that representation.
-if bank.get('supply'): add(bank['supply'])
+def fund(coins,denom,amount):
+    add(coins,denom,amount)
+    # An empty supply means SDK derives it. Preserve that representation.
+    if bank.get('supply'): add(bank['supply'],denom,amount)
+fund(entries[0]['coins'],'uusd',1000000)
+for account in bank['balances']:
+    if not any(c['denom']=='uluna' for c in account['coins']): fund(account['coins'],'uluna',1000000000000)
 t=p.with_suffix('.json.tmp'); t.write_text(json.dumps(g,indent=2)+'\n'); t.replace(p)
 PY
 }

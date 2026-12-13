@@ -29,15 +29,15 @@ CHAIN_ID=$(jq -er '(.node_info // .NodeInfo).network' <<< "$STATUS")
 # Allow bounded voting and inclusion checks to finish well before the halt.
 UPGRADE_HEIGHT=$(( $(jq -er '(.sync_info // .SyncInfo).latest_block_height|tonumber' <<< "$STATUS") + 100 ))
 CANDIDATE_SHA=$(docker exec terradnode1 sha256sum ./terrad | awk '{print $1}')
-CANDIDATE_VERSION=$(docker exec terradnode1 ./terrad version)
-OLD_METADATA=$(old version --long --output json)
+CANDIDATE_VERSION=$(docker exec terradnode1 ./terrad version --home node1/terrad)
+OLD_METADATA=$(old version --long --output json --home node1/terrad)
 jq -e --arg revision "$OLD_REVISION" --arg version "${OLD_VERSION#v}" '.commit==$revision and .version==$version' <<< "$OLD_METADATA" >/dev/null
 printf '%s\n' "$OLD_METADATA" > "$EVIDENCE_DIR/predecessor.json"
 TX_SEQ=0
 # Broadcast success is insufficient; wait for inclusion and inspect DeliverTx code.
 submit_tx() {
     local response hash included
-    response=$(old tx "$@" --keyring-backend test --chain-id "$CHAIN_ID" --fees 100000uluna --gas auto --gas-adjustment 1.5 --broadcast-mode sync --output json -y)
+    response=$(old tx "$@" --keyring-backend test --chain-id "$CHAIN_ID" --gas-prices 28.325uluna --gas auto --gas-adjustment 3 --broadcast-mode sync --output json -y)
     jq -e 'has("code") and (.code|tonumber)==0' <<< "$response" >/dev/null
     hash=$(jq -er '.txhash | select(length>0)' <<< "$response")
     TX_SEQ=$((TX_SEQ+1))
@@ -57,7 +57,7 @@ if [[ "$UPGRADE_FIXTURE" == prefunded ]]; then
         jq -e 'any(.balances[]; .denom=="uusd" and .amount=="1") and any(.balances[]; .denom=="uluna" and .amount=="1")' <<< "$balances" >/dev/null
     done
 fi
-AUTHORITY=$(old query auth module-account gov --home node1/terrad --output json | jq -er '.account.base_account.address')
+AUTHORITY=$(old query auth module-account gov --home node1/terrad --output json | jq -er '.account | (.base_account // .value).address')
 [[ "$(old query upgrade authority --home node1/terrad --output json | jq -er '.address')" == "$AUTHORITY" ]]
 jq -n --arg authority "$AUTHORITY" --arg name "$SOFTWARE_UPGRADE_NAME" --arg height "$UPGRADE_HEIGHT" '{messages:[{"@type":"/cosmos.upgrade.v1beta1.MsgSoftwareUpgrade",authority:$authority,plan:{name:$name,height:$height,info:""}}],metadata:"",deposit:"20000000uluna",title:"USTC staking rehearsal",summary:"Activate native USTC staking",expedited:false}' > "$EVIDENCE_DIR/proposal.json"
 docker cp "$EVIDENCE_DIR/proposal.json" terradnode1:/terrad/upgrade-proposal.json
@@ -115,10 +115,15 @@ done
 before=$(new 1 query distribution community-pool --height "$((UPGRADE_HEIGHT-1))" --output json)
 after=$(new 1 query distribution community-pool --height "$UPGRADE_HEIGHT" --output json)
 python3 - "$before" "$after" "$UPGRADE_FIXTURE" <<'PY'
-import json,sys
+import json,re,sys
 from decimal import Decimal, getcontext
 getcontext().prec=200
-def uusd(raw): return sum((Decimal(c['amount']) for c in json.loads(raw)['pool'] if c['denom']=='uusd'), Decimal(0))
+def coin(c):
+    # The CLI prints DecCoins as strings such as "1.5uusd"; the API uses objects.
+    if isinstance(c,dict): return c['denom'],Decimal(c['amount'])
+    amount,denom=re.fullmatch(r'([0-9.]+)(.+)',c).groups()
+    return denom,Decimal(amount)
+def uusd(raw): return sum((amount for denom,amount in map(coin,json.loads(raw)['pool']) if denom=='uusd'), Decimal(0))
 expected=Decimal(2 if sys.argv[3]=='prefunded' else 0)
 assert uusd(sys.argv[2])-uusd(sys.argv[1])==expected, 'activation failed to credit FeePool with exact USTC sweep'
 PY

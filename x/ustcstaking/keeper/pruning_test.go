@@ -1,12 +1,13 @@
 package keeper
 
 import (
+	"testing"
+	"time"
+
 	"cosmossdk.io/math"
 	"github.com/classic-terra/core/v4/x/ustcstaking/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
-	"testing"
-	"time"
 )
 
 func TestPruneOnlyAfterWithdrawalAndFinalClaim(t *testing.T) {

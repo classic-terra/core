@@ -34,6 +34,7 @@ func (b *lifecycleBank) SendCoinsFromAccountToModule(ctx context.Context, owner 
 	b.wallets[owner.String()].Sub(b.wallets[owner.String()], amount)
 	return nil
 }
+
 func (b *lifecycleBank) SendCoinsFromModuleToAccount(ctx context.Context, module string, owner sdk.AccAddress, coins sdk.Coins) error {
 	if err := b.recordingBankKeeper.SendCoinsFromModuleToAccount(ctx, module, owner, coins); err != nil {
 		return err
@@ -41,6 +42,7 @@ func (b *lifecycleBank) SendCoinsFromModuleToAccount(ctx context.Context, module
 	b.wallets[owner.String()].Add(b.wallets[owner.String()], coins.AmountOf(types.BondDenom).BigInt())
 	return nil
 }
+
 func (b *lifecycleBank) DistributeFromCommunityPoolToModule(ctx context.Context, coins sdk.Coins, module string) error {
 	amount := coins.AmountOf(types.BondDenom).BigInt()
 	if module != types.RewardPoolName || b.community.Cmp(amount) < 0 {
@@ -50,6 +52,7 @@ func (b *lifecycleBank) DistributeFromCommunityPoolToModule(ctx context.Context,
 	b.rewardPoolBalance = sdk.NewCoin(types.BondDenom, b.rewardPoolBalance.Amount.Add(coins.AmountOf(types.BondDenom)))
 	return nil
 }
+
 func (b *lifecycleBank) ReturnRewardDustToCommunityPool(ctx context.Context, coins sdk.Coins) error {
 	b.community.Add(b.community, coins.AmountOf(types.BondDenom).BigInt())
 	b.rewardPoolBalance = sdk.NewCoin(types.BondDenom, b.rewardPoolBalance.Amount.Sub(coins.AmountOf(types.BondDenom)))
@@ -150,8 +153,10 @@ func TestStreamingLifecycleMatchesIndependentMultiUserReference(t *testing.T) {
 					want *big.Int
 					got  string
 				}{
-					{"reserve", m.reserve, state.UnallocatedRewards.String()}, {"allocated", m.allocated, state.AllocatedRewards.String()},
-					{"shares", m.shares, state.TotalShares.String()}, {"index", m.index, state.RewardIndex.BigInt().String()},
+					{"reserve", m.reserve, state.UnallocatedRewards.String()},
+					{"allocated", m.allocated, state.AllocatedRewards.String()},
+					{"shares", m.shares, state.TotalShares.String()},
+					{"index", m.index, state.RewardIndex.BigInt().String()},
 					{"index carry", m.indexCarry, state.IndexRemainder.String()},
 				} {
 					require.Equal(t, pair.want.String(), pair.got, "%s: %s", label, pair.name)

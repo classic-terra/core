@@ -2,10 +2,11 @@ package keeper
 
 import (
 	"bytes"
+	"testing"
+
 	"github.com/classic-terra/core/v4/x/ustcstaking/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
-	"testing"
 )
 
 func TestOwnerPrefixSeparatesVariableLengthAddresses(t *testing.T) {

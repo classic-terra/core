@@ -3,6 +3,7 @@ package ustc_staking
 
 import (
 	"fmt"
+
 	"github.com/classic-terra/core/v4/app/keepers"
 	types "github.com/classic-terra/core/v4/x/ustcstaking/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"

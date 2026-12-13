@@ -2,8 +2,8 @@ package keepers
 
 import (
 	"context"
-	ustcstakingtypes "github.com/classic-terra/core/v4/x/ustcstaking/types"
 
+	ustcstakingtypes "github.com/classic-terra/core/v4/x/ustcstaking/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/x/distribution/types"
 )

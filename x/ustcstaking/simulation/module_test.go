@@ -1,12 +1,12 @@
 package simulation_test
 
 import (
-	"cosmossdk.io/math"
 	"encoding/json"
 	"math/rand"
 	"testing"
 	"time"
 
+	"cosmossdk.io/math"
 	ustcstaking "github.com/classic-terra/core/v4/x/ustcstaking"
 	"github.com/classic-terra/core/v4/x/ustcstaking/keeper"
 	"github.com/classic-terra/core/v4/x/ustcstaking/types"

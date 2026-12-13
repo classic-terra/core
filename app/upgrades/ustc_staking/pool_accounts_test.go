@@ -1,9 +1,12 @@
 package ustc_staking_test
 
 import (
+	"errors"
+	"testing"
+	"time"
+
 	sdkmath "cosmossdk.io/math"
 	upgradetypes "cosmossdk.io/x/upgrade/types"
-	"errors"
 	apphelpers "github.com/classic-terra/core/v4/app/testing"
 	upgrade "github.com/classic-terra/core/v4/app/upgrades/ustc_staking"
 	staking "github.com/classic-terra/core/v4/x/ustcstaking"
@@ -15,8 +18,6 @@ import (
 	vesting "github.com/cosmos/cosmos-sdk/x/auth/vesting/types"
 	banktest "github.com/cosmos/cosmos-sdk/x/bank/testutil"
 	"github.com/stretchr/testify/require"
-	"testing"
-	"time"
 )
 
 type failedMigrationModule struct{ staking.AppModule }
@@ -105,9 +106,12 @@ func TestUSTCStakingUpgradeRejectsMalformedExistingVersion(t *testing.T) {
 	}
 }
 
+// kindAbsent is the fixture in which the pool account does not exist yet.
+const kindAbsent = "absent"
+
 func TestUSTCStakingUpgradePrefundedPools(t *testing.T) {
 	for _, name := range []string{types.PrincipalPoolName, types.RewardPoolName} {
-		for _, kind := range []string{"absent", "base", "vesting", "permissions"} {
+		for _, kind := range []string{kindAbsent, "base", "vesting", "permissions"} {
 			t.Run(name+"/"+kind, func(t *testing.T) {
 				var suite apphelpers.KeeperTestHelper
 				suite.SetT(t)
@@ -122,7 +126,7 @@ func TestUSTCStakingUpgradePrefundedPools(t *testing.T) {
 				old := suite.App.AccountKeeper.GetModuleAccount(ctx, name)
 				number := old.GetAccountNumber()
 				coins := sdk.NewCoins(sdk.NewInt64Coin("uusd", 1), sdk.NewInt64Coin("uluna", 2))
-				if kind == "absent" {
+				if kind == kindAbsent {
 					suite.App.AccountKeeper.RemoveAccount(ctx, old)
 				} else {
 					require.NoError(t, banktest.FundModuleAccount(ctx, suite.App.BankKeeper, name, coins))
@@ -152,18 +156,18 @@ func TestUSTCStakingUpgradePrefundedPools(t *testing.T) {
 				require.Equal(t, name, account.GetName())
 				require.Empty(t, account.GetPermissions())
 				require.Nil(t, account.GetPubKey())
-				if kind != "absent" {
+				if kind != kindAbsent {
 					require.Equal(t, number, account.GetAccountNumber())
 					require.Equal(t, uint64(9), account.GetSequence())
 				}
 				require.True(t, suite.App.BankKeeper.GetBalance(ctx, addr, types.BondDenom).IsZero())
-				if kind != "absent" {
+				if kind != kindAbsent {
 					require.Equal(t, sdkmath.NewInt(2), suite.App.BankKeeper.GetBalance(ctx, addr, "uluna").Amount)
 				}
 				after, err := suite.App.DistrKeeper.FeePool.Get(ctx)
 				require.NoError(t, err)
 				expected := before.CommunityPool
-				if kind != "absent" {
+				if kind != kindAbsent {
 					expected = expected.Add(sdk.NewDecCoinsFromCoins(sdk.NewInt64Coin(types.BondDenom, 1))...)
 				}
 				require.Equal(t, expected, after.CommunityPool)

@@ -4,7 +4,6 @@ import (
 	"math/rand"
 
 	"cosmossdk.io/math"
-
 	"github.com/classic-terra/core/v4/x/ustcstaking/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	simtypes "github.com/cosmos/cosmos-sdk/types/simulation"

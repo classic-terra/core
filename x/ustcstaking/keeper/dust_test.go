@@ -1,12 +1,13 @@
 package keeper
 
 import (
-	"cosmossdk.io/math"
 	"fmt"
+	"testing"
+
+	"cosmossdk.io/math"
 	"github.com/classic-terra/core/v4/x/ustcstaking/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
-	"testing"
 )
 
 func TestReturnRewardDustPreservesFrozenClaims(t *testing.T) {

@@ -1,9 +1,10 @@
 package types
 
 import (
+	"testing"
+
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
-	"testing"
 )
 
 func TestParamsAuthorityCannotRotate(t *testing.T) {

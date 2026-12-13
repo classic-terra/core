@@ -107,6 +107,7 @@ func (am AppModule) RegisterStoreDecoder(sdr simtypes.StoreDecoderRegistry) {
 func (am AppModule) WeightedOperations(state module.SimulationState) []simtypes.WeightedOperation {
 	return simulation.WeightedOperations(state, am.keeper, am.simulationKeepers)
 }
+
 func (AppModule) ProposalMsgs(module.SimulationState) []simtypes.WeightedProposalMsg {
 	return simulation.ProposalMsgs()
 }

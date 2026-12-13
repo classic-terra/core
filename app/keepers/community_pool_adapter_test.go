@@ -2,19 +2,20 @@ package keepers
 
 import (
 	"context"
+	"errors"
+	"testing"
+
 	"cosmossdk.io/log"
 	"cosmossdk.io/math"
 	store "cosmossdk.io/store"
 	storemetrics "cosmossdk.io/store/metrics"
 	storetypes "cosmossdk.io/store/types"
-	"errors"
 	ustctypes "github.com/classic-terra/core/v4/x/ustcstaking/types"
 	tmproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	dbm "github.com/cosmos/cosmos-db"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	distrtypes "github.com/cosmos/cosmos-sdk/x/distribution/types"
 	"github.com/stretchr/testify/require"
-	"testing"
 )
 
 type dustAdapterFixture struct {
@@ -32,9 +33,11 @@ func (f dustAdapterFixture) SendCoinsFromModuleToModule(ctx context.Context, fro
 	sdk.UnwrapSDKContext(ctx).KVStore(f.key).Set([]byte("bank"), []byte(amount.AmountOf(ustctypes.BondDenom).String()))
 	return nil
 }
+
 func (f dustAdapterFixture) Get(context.Context) (distrtypes.FeePool, error) {
 	return distrtypes.FeePool{CommunityPool: sdk.NewDecCoinsFromCoins(sdk.NewInt64Coin(ustctypes.BondDenom, 2))}, nil
 }
+
 func (f dustAdapterFixture) Set(ctx context.Context, pool distrtypes.FeePool) error {
 	sdk.UnwrapSDKContext(ctx).KVStore(f.key).Set([]byte("pool"), []byte(pool.CommunityPool.AmountOf(ustctypes.BondDenom).String()))
 	if f.feeError {
@@ -42,6 +45,7 @@ func (f dustAdapterFixture) Set(ctx context.Context, pool distrtypes.FeePool) er
 	}
 	return nil
 }
+
 func TestReturnRewardDustAdapterAtomicAccounting(t *testing.T) {
 	for _, tc := range []struct {
 		name      string

@@ -70,10 +70,10 @@ jobs:
       matrix:
         fixture: [clean, prefunded]
     env:
-      # Live predecessor: v4.0.1-patch.3, pinned to its immutable source commit.
-      OLD_VERSION: v4.0.1-patch.3
-      OLD_REVISION: 8d9d136c61b77601ce257a97d26e116812c0e54a
-      SOFTWARE_UPGRADE_NAME: v14_5
+      # Live predecessor: v4.2.2, pinned to its immutable source commit.
+      OLD_VERSION: v4.2.2
+      OLD_REVISION: 060a37c970f2adda61f85b4b38805b0051995821
+      SOFTWARE_UPGRADE_NAME: v14_6
       UPGRADE_FIXTURE: ${{ matrix.fixture }}
       EVIDENCE_DIR: build/upgrade-evidence
       DOCKER_BUILDKIT: "1"

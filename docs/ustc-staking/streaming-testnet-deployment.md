@@ -6,7 +6,7 @@ This is a testnet candidate, with zero default emission and no fixed APR. Use th
 
 Read-only checks on 2026-10-14 found `rebel-2` at the supplied LCD/RPC, application 4.0.1, commit `9a5ee563874ce3906c3ca7069f0160de51f89c40`, SDK 0.53.6, no `ustcstaking` entry in the persisted module-version map, no current upgrade plan, and no applied `v14_5` height. These are observations, not permanent deployment configuration.
 
-Immediately before proposing an upgrade, independently confirm chain ID, predecessor revision, module versions, current plan and applied-plan history. The observed absent-store case selects `v14_5`, which adds the USTC store. `v14_5_ustcstaking_existing` is an alternative for an already-mounted v1 store, not a later sequential upgrade. Do not use an add-store plan against an existing store or choose an already-applied plan.
+Immediately before proposing an upgrade, independently confirm chain ID, predecessor revision, module versions, current plan and applied-plan history. The observed absent-store case selects `v14_6`, which adds the USTC store. `v14_6_ustcstaking_existing` is an alternative for an already-mounted v1 store, not a later sequential upgrade. Do not use an add-store plan against an existing store or choose an already-applied plan.
 
 ## Binary package
 

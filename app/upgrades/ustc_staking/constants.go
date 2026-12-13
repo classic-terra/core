@@ -7,13 +7,13 @@ import (
 	ustcstakingtypes "github.com/classic-terra/core/v4/x/ustcstaking/types"
 )
 
-const UpgradeName = "v14_5"
+const UpgradeName = "v14_6"
 
 // ExistingStoreUpgradeName is the alternative handler name for a chain whose
 // app store already contains x/ustcstaking v1. It deliberately has no store
 // addition. A network must select exactly one of these upgrade plans after
 // checking its persisted module version map.
-const ExistingStoreUpgradeName = "v14_5_ustcstaking_existing"
+const ExistingStoreUpgradeName = "v14_6_ustcstaking_existing"
 
 var Upgrade = upgrades.Upgrade{
 	UpgradeName:          UpgradeName,

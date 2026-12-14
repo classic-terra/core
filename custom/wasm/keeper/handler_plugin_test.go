@@ -60,6 +60,12 @@ type capturingChannelKeeperV2 struct {
 	clientID string
 	sequence uint64
 	ack      channeltypesv2.Acknowledgement
+	// asyncPacket is the pending packet wasmd checks before writing the ack
+	asyncPacket channeltypesv2.Packet
+}
+
+func (m *capturingChannelKeeperV2) GetAsyncPacket(sdk.Context, string, uint64) (channeltypesv2.Packet, bool) {
+	return m.asyncPacket, true
 }
 
 func (m *capturingChannelKeeperV2) WriteAcknowledgement(
@@ -163,7 +169,12 @@ func TestNewMessageHandlerDispatchesIBCSendPacket(t *testing.T) {
 }
 
 func TestNewMessageHandlerDispatchesIBC2WriteAcknowledgement(t *testing.T) {
-	channelKeeperV2 := &capturingChannelKeeperV2{}
+	contractAddr := sdk.AccAddress("contract-address")
+	channelKeeperV2 := &capturingChannelKeeperV2{
+		asyncPacket: channeltypesv2.Packet{
+			Payloads: []channeltypesv2.Payload{{DestinationPort: wasmkeeper.PortIDForContractV2(contractAddr)}},
+		},
+	}
 	var bankKeeper bankkeeper.Keeper
 	ctx := sdk.NewContext(nil, tmproto.Header{}, false, log.NewNopLogger())
 	handler := NewMessageHandler(
@@ -178,12 +189,12 @@ func TestNewMessageHandlerDispatchesIBC2WriteAcknowledgement(t *testing.T) {
 
 	_, data, msgResponses, err := handler.DispatchMsg(
 		ctx,
-		sdk.AccAddress("contract-address"),
+		contractAddr,
 		"ibc2.port",
 		wasmvmtypes.CosmosMsg{IBC2: &wasmvmtypes.IBC2Msg{WriteAcknowledgement: &wasmvmtypes.IBC2WriteAcknowledgementMsg{
-			SourceClient:   "07-tendermint-0",
-			PacketSequence: 11,
-			Ack:            wasmvmtypes.IBCAcknowledgement{Data: []byte("ack")},
+			DestinationClient: "07-tendermint-0",
+			PacketSequence:    11,
+			Ack:               wasmvmtypes.IBCAcknowledgement{Data: []byte("ack")},
 		}}},
 	)
 	require.NoError(t, err)

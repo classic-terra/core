@@ -14,6 +14,7 @@ import (
 	wasmkeeper "github.com/CosmWasm/wasmd/x/wasm/keeper"
 	wasmtypes "github.com/CosmWasm/wasmd/x/wasm/types"
 	terraapp "github.com/classic-terra/core/v4/app"
+	markettypes "github.com/classic-terra/core/v4/x/market/types"
 	abci "github.com/cometbft/cometbft/abci/types"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	dbm "github.com/cosmos/cosmos-db"
@@ -171,6 +172,10 @@ func TestAppImportExport(t *testing.T) {
 		feegrant.StoreKey:      {feegrant.FeeAllowanceQueueKeyPrefix},
 		slashingtypes.StoreKey: {slashingtypes.ValidatorMissedBlockBitmapKeyPrefix},
 		wasmtypes.StoreKey:     {wasmtypes.TXCounterPrefix},
+		markettypes.StoreKey: {
+			markettypes.LastOracleTallyTimeKey, markettypes.TWAPPriceKey, markettypes.DailyCapResetHeightKey,
+			markettypes.DailyCapBaselineKey, markettypes.DailyCapUsageKey,
+		},
 	}
 
 	storeKeys := app.GetKVStoreKey()

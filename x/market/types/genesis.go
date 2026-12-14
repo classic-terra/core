@@ -2,6 +2,8 @@ package types
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 
 	"cosmossdk.io/math"
 	"github.com/cosmos/cosmos-sdk/codec"
@@ -25,6 +27,13 @@ func DefaultGenesisState() *GenesisState {
 
 // ValidateGenesis validates the provided market genesis state
 func ValidateGenesis(data *GenesisState) error {
+	if data.LastEpochHeight < 0 {
+		return fmt.Errorf("last epoch height cannot be negative: %d", data.LastEpochHeight)
+	}
+	// Without a started epoch the first block runs one, which defeats the waiting period
+	if data.ActivationPending && data.LastEpochHeight == 0 {
+		return errors.New("activation cannot be pending before an epoch has started")
+	}
 	return data.Params.Validate()
 }
 

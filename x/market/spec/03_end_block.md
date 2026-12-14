@@ -21,3 +21,8 @@ func (k Keeper) ReplenishPools(ctx sdk.Context) {
 	k.SetTerraPoolDelta(ctx, delta)
 }
 ```
+
+## Epochs and delayed start
+Every `EpochLengthBlocks`, the module burns what is left in the pool and refills it from the `market_accumulator` account.
+
+The v15 upgrade starts the first epoch at the upgrade height and disables swaps (`ErrSwapsNotActive`). When that epoch ends, the pool is refilled with the taxes collected since the upgrade. Swaps are enabled if the pool then holds `uluna` and at least one denom it can be swapped with. Otherwise they stay disabled for another epoch. Coins that were in the market account before the upgrade are burned at the end of the first epoch.

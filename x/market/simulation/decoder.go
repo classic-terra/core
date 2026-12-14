@@ -20,6 +20,19 @@ func NewDecodeStore(cdc codec.Codec) func(kvA, kvB kv.Pair) string {
 			cdc.MustUnmarshal(kvA.Value, &deltaA)
 			cdc.MustUnmarshal(kvB.Value, &deltaB)
 			return fmt.Sprintf("%v\n%v", deltaA, deltaB)
+		case bytes.Equal(kvA.Key[:1], types.EpochLastHeightKey),
+			bytes.Equal(kvA.Key[:1], types.LastOracleTallyTimeKey),
+			bytes.Equal(kvA.Key[:1], types.DailyCapResetHeightKey):
+			return fmt.Sprintf("%d\n%d", sdk.BigEndianToUint64(kvA.Value), sdk.BigEndianToUint64(kvB.Value))
+		case bytes.Equal(kvA.Key[:1], types.TWAPPriceKey):
+			var pricesA, pricesB types.PriceSnapshots
+			cdc.MustUnmarshal(kvA.Value, &pricesA)
+			cdc.MustUnmarshal(kvB.Value, &pricesB)
+			return fmt.Sprintf("%v\n%v", pricesA, pricesB)
+		case bytes.Equal(kvA.Key[:1], types.DailyCapBaselineKey),
+			bytes.Equal(kvA.Key[:1], types.DailyCapUsageKey),
+			bytes.Equal(kvA.Key[:1], types.ActivationPendingKey):
+			return fmt.Sprintf("%X\n%X", kvA.Value, kvB.Value)
 		default:
 			panic(fmt.Sprintf("invalid market key prefix %X", kvA.Key[:1]))
 		}

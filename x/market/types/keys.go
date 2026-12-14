@@ -27,6 +27,7 @@ const (
 // - 0x23: int64 (block height)
 // - 0x24<denom>: sdk.Int (baseline balance per denom set at epoch change)
 // - 0x25<denom>: sdk.Int (daily usage per denom, resets each day)
+// - 0x26: present while swaps are disabled until the first epoch has been collected
 var (
 	// Keys for store prefixed
 	TerraPoolDeltaKey = []byte{0x01} // key for terra pool delta which gap between MintPool from BasePool
@@ -48,6 +49,9 @@ var (
 
 	// DailyCapUsageKey prefix for daily usage per denom (amount drained, resets daily)
 	DailyCapUsageKey = []byte{0x25}
+
+	// ActivationPendingKey is set while swaps wait for the first collected epoch
+	ActivationPendingKey = []byte{0x26}
 )
 
 // GetDailyCapBaselineKey returns the key for daily cap baseline for a given denom

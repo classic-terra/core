@@ -8,6 +8,9 @@ const (
 	EventEpochBurn   = "epoch_burn"
 	EventEpochRefill = "epoch_refill"
 
+	// EventActivation is emitted when the first collected epoch enables swaps
+	EventActivation = "market_activation"
+
 	AttributeKeyOffer     = "offer"
 	AttributeKeyTrader    = "trader"
 	AttributeKeyRecipient = "recipient"

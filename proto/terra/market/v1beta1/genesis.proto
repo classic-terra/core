@@ -18,4 +18,12 @@ message GenesisState {
     (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
     (gogoproto.nullable)   = false
   ];
+
+  // last_epoch_height is the height at which the current epoch started. Zero
+  // means no epoch has been processed yet.
+  int64 last_epoch_height = 3;
+
+  // activation_pending is true while swaps are disabled until the first epoch
+  // after the upgrade has been collected.
+  bool activation_pending = 4;
 }

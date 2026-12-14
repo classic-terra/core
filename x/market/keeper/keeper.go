@@ -129,7 +129,9 @@ func (k Keeper) ReplenishPools(ctx sdk.Context) {
 
 // -------- Epoch processing (burn + refill) --------
 
-func (k Keeper) getLastEpochHeight(ctx sdk.Context) int64 {
+// GetLastEpochHeight returns the height at which the current epoch started, or zero if
+// no epoch has been processed yet
+func (k Keeper) GetLastEpochHeight(ctx sdk.Context) int64 {
 	store := ctx.KVStore(k.storeKey)
 	bz := store.Get(types.EpochLastHeightKey)
 	if bz == nil {
@@ -138,7 +140,8 @@ func (k Keeper) getLastEpochHeight(ctx sdk.Context) int64 {
 	return int64(sdk.BigEndianToUint64(bz))
 }
 
-func (k Keeper) setLastEpochHeight(ctx sdk.Context, h int64) {
+// SetLastEpochHeight stores the height at which the current epoch started
+func (k Keeper) SetLastEpochHeight(ctx sdk.Context, h int64) {
 	store := ctx.KVStore(k.storeKey)
 	bz := sdk.Uint64ToBigEndian(uint64(h))
 	store.Set(types.EpochLastHeightKey, bz)
@@ -147,15 +150,15 @@ func (k Keeper) setLastEpochHeight(ctx sdk.Context, h int64) {
 // ProcessEpochIfDue burns leftover pool balances and refills from the accumulator module account
 // when an epoch boundary is reached.
 func (k Keeper) ProcessEpochIfDue(ctx sdk.Context) {
-	last := k.getLastEpochHeight(ctx)
+	last := k.GetLastEpochHeight(ctx)
 	now := ctx.BlockHeight()
 	epochLen := k.EpochLengthBlocks(ctx)
-	// Cold start (last == 0, i.e. the first block after genesis/upgrade) intentionally
-	// runs a full epoch immediately: it burns the market module account balance and then
-	// refills the pool from the accumulator. Initial swap liquidity must therefore be
-	// seeded into the accumulator (AccumulatorModuleName), NOT the market module account
-	// directly - anything sitting in the market account on the first block is burned before
-	// the refill. See x/market/spec/01_concepts.md.
+	// Cold start (last == 0, i.e. the first block of a chain that starts with this module
+	// version) intentionally runs a full epoch immediately: it burns the market module
+	// account balance and then refills the pool from the accumulator. Initial swap
+	// liquidity must therefore be seeded into the accumulator (AccumulatorModuleName), NOT
+	// the market module account directly. A chain that upgrades calls StartFirstEpoch
+	// instead, which sets last, so its first burn and refill is one epoch later.
 	if last != 0 && uint64(now-last) < epochLen {
 		return
 	}
@@ -201,7 +204,7 @@ func (k Keeper) ProcessEpochIfDue(ctx sdk.Context) {
 		)
 	}
 
-	k.setLastEpochHeight(ctx, now)
+	k.SetLastEpochHeight(ctx, now)
 
 	// Drop the previous epoch's baselines and usage counters. Baselines for denoms
 	// that are no longer in the pool must not linger, or they would keep sizing a
@@ -219,6 +222,8 @@ func (k Keeper) ProcessEpochIfDue(ctx sdk.Context) {
 
 	// Initialize daily cap tracking for the new epoch
 	k.SetDailyCapResetHeight(ctx, now)
+
+	k.activateIfFunded(ctx, poolBalances)
 }
 
 // -------- Oracle tally tracking --------

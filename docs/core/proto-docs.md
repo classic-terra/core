@@ -12095,6 +12095,8 @@ GenesisState defines the market module's genesis state.
 | ----- | ---- | ----- | ----------- |
 | `params` | [Params](#terra.market.v1beta1.Params) |  | params defines all the paramaters of the module. |
 | `terra_pool_delta` | [bytes](#bytes) |  | the gap between the TerraPool and the BasePool |
+| `last_epoch_height` | [int64](#int64) |  | last_epoch_height is the height at which the current epoch started. Zero means no epoch has been processed yet. |
+| `activation_pending` | [bool](#bool) |  | activation_pending is true while swaps are disabled until the first epoch after the upgrade has been collected. |
 
 
 

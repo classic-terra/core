@@ -62,6 +62,10 @@ func (k msgServer) handleSwapRequest(ctx sdk.Context,
 	trader sdk.AccAddress, receiver sdk.AccAddress,
 	offerCoin sdk.Coin, askDenom string,
 ) (*types.MsgSwapResponse, error) {
+	if k.IsActivationPending(ctx) {
+		return nil, types.ErrSwapsNotActive
+	}
+
 	// Only allow swaps between uluna and denoms in the allowed set (spread-fee path only)
 	if !((offerCoin.Denom == core.MicroLunaDenom && k.isAllowedSwapDenom(askDenom)) ||
 		(askDenom == core.MicroLunaDenom && k.isAllowedSwapDenom(offerCoin.Denom))) {

@@ -14,6 +14,13 @@ func InitGenesis(ctx sdk.Context, keeper keeper.Keeper, data *types.GenesisState
 	keeper.SetParams(ctx, data.Params)
 	keeper.SetTerraPoolDelta(ctx, data.TerraPoolDelta)
 
+	if data.LastEpochHeight > 0 {
+		// An export for height zero restarts block heights, which would leave the epoch
+		// start in the future. Start a new full epoch in that case.
+		keeper.SetLastEpochHeight(ctx, min(data.LastEpochHeight, max(ctx.BlockHeight(), 1)))
+	}
+	keeper.SetActivationPending(ctx, data.ActivationPending)
+
 	// check if the module account exists
 	moduleAcc := keeper.GetMarketAccount(ctx)
 	if moduleAcc == nil {
@@ -23,10 +30,15 @@ func InitGenesis(ctx sdk.Context, keeper keeper.Keeper, data *types.GenesisState
 
 // ExportGenesis writes the current store values
 // to a genesis file, which can be imported again
-// with InitGenesis
+// with InitGenesis. TWAP history, the last tally time and the daily cap counters are
+// not exported: swaps stay closed until the oracle has rebuilt the price history, and
+// the daily cap restarts from the pool balance.
 func ExportGenesis(ctx sdk.Context, keeper keeper.Keeper) (data *types.GenesisState) {
 	params := keeper.GetParams(ctx)
 	terraPoolDelta := keeper.GetTerraPoolDelta(ctx)
 
-	return types.NewGenesisState(terraPoolDelta, params)
+	data = types.NewGenesisState(terraPoolDelta, params)
+	data.LastEpochHeight = keeper.GetLastEpochHeight(ctx)
+	data.ActivationPending = keeper.IsActivationPending(ctx)
+	return data
 }

@@ -37,6 +37,9 @@ func CreateV15UpgradeHandler(
 		marketParams.DailyCapFactor = markettypes.DefaultDailyCapFactor
 		k.MarketKeeper.SetParams(sdkCtx, marketParams)
 
+		// Collect redirected taxes for one full epoch before swaps are enabled
+		k.MarketKeeper.StartFirstEpoch(sdkCtx)
+
 		// Initialize TaxRedirectRate. It is a new treasury param added in this upgrade.
 		k.TreasuryKeeper.SetTaxRedirectRate(sdkCtx, treasurytypes.DefaultTaxRedirectRate)
 

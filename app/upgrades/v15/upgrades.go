@@ -37,6 +37,10 @@ func CreateV15UpgradeHandler(
 		marketParams.DailyCapFactor = markettypes.DefaultDailyCapFactor
 		k.MarketKeeper.SetParams(sdkCtx, marketParams)
 
+		// Redirected taxes cannot be sent to the accumulator if someone has already
+		// created a normal account at its address
+		k.MarketKeeper.EnsureMarketAccumulatorAccount(sdkCtx)
+
 		// Collect redirected taxes for one full epoch before swaps are enabled
 		k.MarketKeeper.StartFirstEpoch(sdkCtx)
 

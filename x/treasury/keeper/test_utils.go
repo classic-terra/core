@@ -93,6 +93,10 @@ func (a treasuryAccountAdapter) GetModuleAccount(ctx context.Context, moduleName
 	return a.ak.GetModuleAccount(ctx, moduleName)
 }
 
+func (a treasuryAccountAdapter) SetModuleAccount(ctx context.Context, macc sdk.ModuleAccountI) {
+	a.ak.SetModuleAccount(ctx, macc)
+}
+
 func (a treasuryAccountAdapter) GetAccount(ctx context.Context, addr sdk.AccAddress) sdk.AccountI {
 	return a.ak.GetAccount(ctx, addr)
 }

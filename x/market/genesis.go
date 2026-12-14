@@ -26,6 +26,7 @@ func InitGenesis(ctx sdk.Context, keeper keeper.Keeper, data *types.GenesisState
 	if moduleAcc == nil {
 		panic(fmt.Sprintf("%s module account has not been set", types.ModuleName))
 	}
+	keeper.EnsureMarketAccumulatorAccount(ctx)
 }
 
 // ExportGenesis writes the current store values

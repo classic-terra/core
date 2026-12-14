@@ -37,6 +37,7 @@ func setup(t *testing.T) (keeper.TestInput, types.MsgServer) {
 	// The oracle freshness guard fails closed unless a tally time is recorded; seed
 	// it so swaps reflect a chain where the oracle has tallied at least once.
 	input.MarketKeeper.SetLastOracleTallyTime(input.Ctx, input.Ctx.BlockTime().Unix())
+	input.Ctx = keeper.SeedTWAP(input.Ctx, input.MarketKeeper)
 
 	h := keeper.NewMsgServerImpl(input.MarketKeeper)
 

@@ -352,14 +352,17 @@ func updateMarketGenesis(marketGenState *markettypes.GenesisState) {
 	//     (at 3s/block) instead of the 30-day production cadence.
 	//   - MaxOracleAgeSeconds=2 rejects any swap whose oracle data is older than
 	//     2 seconds, which would halt swaps on a real network.
+	//   - TwapLookbackWindow=5 lets swaps start after one oracle vote period.
 	// What keeps them out of production is that package initialization is imported
 	// only from tests/e2e; production genesis comes from markettypes.DefaultParams.
 	const (
 		e2eEpochLengthBlocks = 50
 		e2eMaxOracleAgeSecs  = 2
+		e2eTwapLookback      = 5
 	)
 	marketGenState.Params.EpochLengthBlocks = e2eEpochLengthBlocks
 	marketGenState.Params.MaxOracleAgeSeconds = e2eMaxOracleAgeSecs
+	marketGenState.Params.TwapLookbackWindow = e2eTwapLookback
 }
 
 func updateOracleGenesis(oracleGenState *oracletypes.GenesisState) {

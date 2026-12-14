@@ -3,6 +3,7 @@ package keeper
 import (
 	"fmt"
 
+	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/log"
 	"cosmossdk.io/math"
 	storetypes "cosmossdk.io/store/types"
@@ -262,46 +263,81 @@ func (k Keeper) GetTWAPPrices(ctx sdk.Context, denom string) []types.PriceSnapsh
 	return wrapped.Snapshots
 }
 
-// AddTWAPPrice adds a new price snapshot and prunes old ones
+// AddTWAPPrice records the price in effect from the current height onwards and prunes
+// snapshots the lookback window no longer needs. The newest snapshot at or before the
+// window start is kept, because it holds the price in effect when the window opens.
 func (k Keeper) AddTWAPPrice(ctx sdk.Context, denom string, price math.LegacyDec) {
 	snapshots := k.GetTWAPPrices(ctx, denom)
 	currentHeight := ctx.BlockHeight()
-	lookback := int64(k.TwapLookbackWindow(ctx))
 
-	// Add new snapshot
+	// Keep a single snapshot per height
+	if n := len(snapshots); n > 0 && snapshots[n-1].Height == currentHeight {
+		snapshots = snapshots[:n-1]
+	}
 	snapshots = append(snapshots, types.PriceSnapshot{Height: currentHeight, Price: price})
 
-	// Prune old snapshots (keep only those within lookback window)
-	pruned := make([]types.PriceSnapshot, 0, len(snapshots))
-	for _, snap := range snapshots {
-		if currentHeight-snap.Height <= lookback {
-			pruned = append(pruned, snap)
+	if start, ok := twapWindowStart(currentHeight, k.TwapLookbackWindow(ctx)); ok {
+		if opening := openingSnapshot(snapshots, start); opening > 0 {
+			snapshots = snapshots[opening:]
 		}
 	}
 
 	// Encode and store as a single introspectable protobuf message.
 	store := ctx.KVStore(k.storeKey)
-	if len(pruned) == 0 {
-		store.Delete(types.GetTWAPPriceKey(denom))
-		return
-	}
-	bz := k.cdc.MustMarshal(&types.PriceSnapshots{Snapshots: pruned})
+	bz := k.cdc.MustMarshal(&types.PriceSnapshots{Snapshots: snapshots})
 	store.Set(types.GetTWAPPriceKey(denom), bz)
 }
 
-// ComputeTWAP calculates the time-weighted average price from snapshots
+// ComputeTWAP returns the average price over the last TwapLookbackWindow blocks, with
+// each price weighted by the number of blocks it was in effect. It returns
+// ErrTWAPNotReady if the recorded history does not cover the whole window.
 func (k Keeper) ComputeTWAP(ctx sdk.Context, denom string) (math.LegacyDec, error) {
 	snapshots := k.GetTWAPPrices(ctx, denom)
-	if len(snapshots) == 0 {
-		return math.LegacyZeroDec(), fmt.Errorf("no TWAP data for %s", denom)
+	currentHeight := ctx.BlockHeight()
+
+	start, ok := twapWindowStart(currentHeight, k.TwapLookbackWindow(ctx))
+	if !ok {
+		return math.LegacyZeroDec(), errorsmod.Wrap(types.ErrTWAPNotReady, denom)
+	}
+	opening := openingSnapshot(snapshots, start)
+	if opening < 0 {
+		return math.LegacyZeroDec(), errorsmod.Wrap(types.ErrTWAPNotReady, denom)
 	}
 
-	// Simple average for now (could be improved to true time-weighted)
 	sum := math.LegacyZeroDec()
-	for _, snap := range snapshots {
-		sum = sum.Add(snap.Price)
+	from := start
+	for i := opening; i < len(snapshots); i++ {
+		// A price is in effect until the next snapshot, the last one until now
+		until := currentHeight
+		if i+1 < len(snapshots) && snapshots[i+1].Height < currentHeight {
+			until = snapshots[i+1].Height
+		}
+		sum = sum.Add(snapshots[i].Price.MulInt64(until - from))
+		from = until
 	}
-	return sum.QuoInt64(int64(len(snapshots))), nil
+	return sum.QuoInt64(currentHeight - start), nil
+}
+
+// twapWindowStart returns the first height of the lookback window. It returns false if
+// the window is empty or reaches back further than the chain does.
+func twapWindowStart(currentHeight int64, lookback uint64) (int64, bool) {
+	if lookback == 0 || currentHeight < 0 || lookback > uint64(currentHeight) {
+		return 0, false
+	}
+	return currentHeight - int64(lookback), true
+}
+
+// openingSnapshot returns the index of the newest snapshot at or before the given
+// height, or -1 if there is none. Snapshots are ordered by height.
+func openingSnapshot(snapshots []types.PriceSnapshot, height int64) int {
+	opening := -1
+	for i, snap := range snapshots {
+		if snap.Height > height {
+			break
+		}
+		opening = i
+	}
+	return opening
 }
 
 // -------- Daily cap tracking --------

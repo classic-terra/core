@@ -315,3 +315,18 @@ func FundModuleAccount(input TestInput, recipientModule string, amounts sdk.Coin
 
 	return input.BankKeeper.SendCoinsFromModuleToModule(input.Ctx, faucetAccountName, recipientModule, amounts)
 }
+
+// SeedTWAP returns a context with a complete TWAP window in which every current oracle
+// rate has been constant, as on a chain whose oracle has been running for a while.
+func SeedTWAP(ctx sdk.Context, k Keeper) sdk.Context {
+	lookback := int64(k.TwapLookbackWindow(ctx))
+	if ctx.BlockHeight() < lookback {
+		ctx = ctx.WithBlockHeight(lookback)
+	}
+	past := ctx.WithBlockHeight(ctx.BlockHeight() - lookback)
+	k.OracleKeeper.IterateLunaExchangeRates(ctx, func(denom string, price sdkmath.LegacyDec) bool {
+		k.AddTWAPPrice(past, denom, price)
+		return false
+	})
+	return ctx
+}

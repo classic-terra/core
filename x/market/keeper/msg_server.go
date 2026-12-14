@@ -116,22 +116,22 @@ func (k msgServer) handleSwapRequest(ctx sdk.Context,
 		}
 
 		currentPrice, err := k.OracleKeeper.GetLunaExchangeRate(ctx, twapDenom)
-		if err == nil && currentPrice.IsPositive() {
-			twapPrice, twapErr := k.ComputeTWAP(ctx, twapDenom)
-			if twapErr == nil && twapPrice.IsPositive() {
-				// Calculate deviation
-				var deviation math.LegacyDec
-				if currentPrice.GT(twapPrice) {
-					deviation = currentPrice.Sub(twapPrice).Quo(twapPrice)
-				} else {
-					deviation = twapPrice.Sub(currentPrice).Quo(twapPrice)
-				}
+		if err != nil || !currentPrice.IsPositive() {
+			return types.ErrNoEffectivePrice
+		}
 
-				if deviation.GT(maxDeviation) {
-					return types.ErrTWAPDeviation
-				}
-			}
-			// If no TWAP data yet, allow the swap (bootstrapping phase)
+		// Fail closed while the recorded history does not cover the lookback window
+		twapPrice, err := k.ComputeTWAP(ctx, twapDenom)
+		if err != nil {
+			return err
+		}
+		if !twapPrice.IsPositive() {
+			return types.ErrTWAPNotReady
+		}
+
+		deviation := currentPrice.Sub(twapPrice).Abs().Quo(twapPrice)
+		if deviation.GT(maxDeviation) {
+			return types.ErrTWAPDeviation
 		}
 		return nil
 	}

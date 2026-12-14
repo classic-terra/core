@@ -8,6 +8,7 @@ import (
 	wasmvmtypes "github.com/CosmWasm/wasmvm/v3/types"
 	core "github.com/classic-terra/core/v4/types"
 	"github.com/classic-terra/core/v4/wasmbinding/bindings"
+	marketkeeper "github.com/classic-terra/core/v4/x/market/keeper"
 	markettypes "github.com/classic-terra/core/v4/x/market/types"
 	oracletypes "github.com/classic-terra/core/v4/x/oracle/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -52,6 +53,7 @@ func (s *WasmTestSuite) Swap(contractPath string, executeFunc func(contract sdk.
 	s.App.MarketKeeper.ProcessEpochIfDue(s.Ctx)
 	// Oracle freshness guard requires a recorded tally time.
 	s.App.MarketKeeper.SetLastOracleTallyTime(s.Ctx, s.Ctx.BlockTime().Unix())
+	s.Ctx = marketkeeper.SeedTWAP(s.Ctx, s.App.MarketKeeper)
 	// Sanity: market module should now hold the liquidity
 	marketBal := s.App.BankKeeper.GetBalance(s.Ctx, s.App.AccountKeeper.GetModuleAddress(markettypes.ModuleName), core.MicroSDRDenom)
 	s.Require().True(marketBal.Amount.GTE(sdkmath.NewInt(1_000_000)))
@@ -123,6 +125,7 @@ func (s *WasmTestSuite) SwapSend(contractPath string, executeFunc func(contract 
 	s.App.MarketKeeper.ProcessEpochIfDue(s.Ctx)
 	// Oracle freshness guard requires a recorded tally time.
 	s.App.MarketKeeper.SetLastOracleTallyTime(s.Ctx, s.Ctx.BlockTime().Unix())
+	s.Ctx = marketkeeper.SeedTWAP(s.Ctx, s.App.MarketKeeper)
 	// Sanity: market module should now hold the liquidity
 	marketBal := s.App.BankKeeper.GetBalance(s.Ctx, s.App.AccountKeeper.GetModuleAddress(markettypes.ModuleName), core.MicroSDRDenom)
 	s.Require().True(marketBal.Amount.GTE(sdkmath.NewInt(1_000_000)))

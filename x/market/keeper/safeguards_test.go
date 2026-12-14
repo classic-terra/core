@@ -55,53 +55,111 @@ func TestOracleFreshnessCheck(t *testing.T) {
 	require.Error(t, err, "swap should fail with stale oracle data")
 	require.ErrorIs(t, err, types.ErrOraclePriceStale)
 
+	input.Ctx = SeedTWAP(input.Ctx, input.MarketKeeper)
+
 	// Test 4: Update tally time - swap should succeed again
 	input.MarketKeeper.SetLastOracleTallyTime(input.Ctx, input.Ctx.BlockTime().Unix())
 	_, err = msgServer.Swap(sdk.WrapSDKContext(input.Ctx), swapMsg)
 	require.NoError(t, err, "swap should succeed after oracle update")
 }
 
-// TestTWAPTracking tests TWAP price snapshot tracking
-func TestTWAPTracking(t *testing.T) {
+// TestTWAPWeightsPricesByBlocks checks that each price counts for as long as it was in
+// effect, including the one already in effect when the window opens.
+func TestTWAPWeightsPricesByBlocks(t *testing.T) {
 	input := CreateTestInput(t)
+	k := input.MarketKeeper
+	denom := oracletypes.MetaUSDDenom
+	require.Equal(t, uint64(45), k.TwapLookbackWindow(input.Ctx))
 
-	denom := oracletypes.MetaUSDDenom // Use MetaUSDDenom as that's what the code tracks
-
-	// Test 1: No TWAP data initially
-	_, err := input.MarketKeeper.ComputeTWAP(input.Ctx, denom)
-	require.Error(t, err, "should error when no TWAP data exists")
-
-	// Test 2: Add price snapshots
-	prices := []sdkmath.LegacyDec{
-		sdkmath.LegacyNewDecWithPrec(100, 2), // 1.00
-		sdkmath.LegacyNewDecWithPrec(105, 2), // 1.05
-		sdkmath.LegacyNewDecWithPrec(110, 2), // 1.10
-		sdkmath.LegacyNewDecWithPrec(95, 2),  // 0.95
-		sdkmath.LegacyNewDecWithPrec(100, 2), // 1.00
+	for _, snap := range []types.PriceSnapshot{
+		{Height: 80, Price: sdkmath.LegacyNewDec(9)},  // replaced before the window opens
+		{Height: 90, Price: sdkmath.LegacyNewDec(1)},  // in effect from the window start at 100
+		{Height: 110, Price: sdkmath.LegacyNewDec(2)}, // 110..140
+		{Height: 140, Price: sdkmath.LegacyNewDec(4)}, // 140..145
+	} {
+		k.AddTWAPPrice(input.Ctx.WithBlockHeight(snap.Height), denom, snap.Price)
 	}
 
-	for i, price := range prices {
-		input.Ctx = input.Ctx.WithBlockHeight(int64(i + 1))
-		input.MarketKeeper.AddTWAPPrice(input.Ctx, denom, price)
+	twap, err := k.ComputeTWAP(input.Ctx.WithBlockHeight(145), denom)
+	require.NoError(t, err)
+	// (1*10 + 2*30 + 4*5) / 45; a plain average of the snapshots would give 4
+	require.Equal(t, sdkmath.LegacyNewDec(90).QuoInt64(45), twap)
+
+	// A missed tally leaves the last price in effect
+	twap, err = k.ComputeTWAP(input.Ctx.WithBlockHeight(1000), denom)
+	require.NoError(t, err)
+	require.Equal(t, sdkmath.LegacyNewDec(4), twap)
+
+	// A price recorded in the current block has not been in effect yet
+	k.AddTWAPPrice(input.Ctx.WithBlockHeight(145), denom, sdkmath.LegacyNewDec(100))
+	twap, err = k.ComputeTWAP(input.Ctx.WithBlockHeight(145), denom)
+	require.NoError(t, err)
+	require.Equal(t, sdkmath.LegacyNewDec(2), twap)
+}
+
+// TestTWAPRequiresCompleteWindow checks the boundary at which the history is long enough
+func TestTWAPRequiresCompleteWindow(t *testing.T) {
+	input := CreateTestInput(t)
+	k := input.MarketKeeper
+	denom := oracletypes.MetaUSDDenom
+
+	_, err := k.ComputeTWAP(input.Ctx.WithBlockHeight(1000), denom)
+	require.ErrorIs(t, err, types.ErrTWAPNotReady)
+
+	k.AddTWAPPrice(input.Ctx.WithBlockHeight(100), denom, sdkmath.LegacyOneDec())
+	_, err = k.ComputeTWAP(input.Ctx.WithBlockHeight(144), denom)
+	require.ErrorIs(t, err, types.ErrTWAPNotReady)
+	twap, err := k.ComputeTWAP(input.Ctx.WithBlockHeight(145), denom)
+	require.NoError(t, err)
+	require.Equal(t, sdkmath.LegacyOneDec(), twap)
+
+	// Window reaching back further than the chain, and a value that overflows int64
+	for _, lookback := range []uint64{146, 1 << 63} {
+		params := k.GetParams(input.Ctx)
+		params.TwapLookbackWindow = lookback
+		k.SetParams(input.Ctx, params)
+		_, err = k.ComputeTWAP(input.Ctx.WithBlockHeight(145), denom)
+		require.ErrorIs(t, err, types.ErrTWAPNotReady)
 	}
+}
 
-	// Test 3: Compute TWAP (simple average)
-	twap, err := input.MarketKeeper.ComputeTWAP(input.Ctx, denom)
+// TestTWAPPruning checks that old snapshots go, except the one the window opens with
+func TestTWAPPruning(t *testing.T) {
+	input := CreateTestInput(t)
+	k := input.MarketKeeper
+	denom := oracletypes.MetaUSDDenom
+
+	for h := int64(5); h <= 500; h += 5 {
+		k.AddTWAPPrice(input.Ctx.WithBlockHeight(h), denom, sdkmath.LegacyNewDec(h))
+	}
+	snapshots := k.GetTWAPPrices(input.Ctx, denom)
+	require.Len(t, snapshots, 10)
+	require.Equal(t, int64(455), snapshots[0].Height)
+
+	// Recording twice at one height keeps the later price
+	k.AddTWAPPrice(input.Ctx.WithBlockHeight(500), denom, sdkmath.LegacyOneDec())
+	snapshots = k.GetTWAPPrices(input.Ctx, denom)
+	require.Len(t, snapshots, 10)
+	require.Equal(t, sdkmath.LegacyOneDec(), snapshots[9].Price)
+}
+
+// TestSwapRequiresTWAPHistory checks that swaps are refused until the window is covered
+func TestSwapRequiresTWAPHistory(t *testing.T) {
+	input := CreateTestInput(t)
+	poolCoins := sdk.NewCoins(
+		sdk.NewCoin(core.MicroLunaDenom, sdkmath.NewInt(10000000)),
+		sdk.NewCoin(core.MicroUSDDenom, sdkmath.NewInt(10000000)),
+	)
+	msgServer := setupSwapEnv(t, &input, poolCoins)
+	msg := types.NewMsgSwap(Addrs[0], sdk.NewInt64Coin(core.MicroLunaDenom, 1000), core.MicroUSDDenom)
+
+	input.Ctx.KVStore(input.MarketKeeper.storeKey).Delete(types.GetTWAPPriceKey(oracletypes.MetaUSDDenom))
+	_, err := msgServer.Swap(input.Ctx, msg)
+	require.ErrorIs(t, err, types.ErrTWAPNotReady)
+
+	input.Ctx = SeedTWAP(input.Ctx, input.MarketKeeper)
+	_, err = msgServer.Swap(input.Ctx, msg)
 	require.NoError(t, err)
-
-	expectedTWAP := sdkmath.LegacyNewDecWithPrec(102, 2) // (1.00 + 1.05 + 1.10 + 0.95 + 1.00) / 5 = 1.02
-	require.True(t, twap.Sub(expectedTWAP).Abs().LTE(sdkmath.LegacyNewDecWithPrec(1, 3)),
-		"TWAP should be approximately %s, got %s", expectedTWAP, twap)
-
-	// Test 4: Old snapshots are pruned
-	lookbackWindow := input.MarketKeeper.TwapLookbackWindow(input.Ctx)
-	input.Ctx = input.Ctx.WithBlockHeight(int64(lookbackWindow) + 100)
-	input.MarketKeeper.AddTWAPPrice(input.Ctx, denom, sdkmath.LegacyNewDecWithPrec(200, 2))
-
-	// Get TWAP should still work with the new snapshot
-	twap2, err := input.MarketKeeper.ComputeTWAP(input.Ctx, denom)
-	require.NoError(t, err)
-	require.Equal(t, sdkmath.LegacyNewDecWithPrec(200, 2), twap2, "TWAP should be the new price after pruning")
 }
 
 // TestTWAPDeviationCheck tests that swaps are denied when price deviates too much from TWAP
@@ -116,7 +174,7 @@ func TestTWAPDeviationCheck(t *testing.T) {
 	basePrice := sdkmath.LegacyNewDecWithPrec(100, 2) // 1.00 USD
 
 	for i := 0; i < 10; i++ {
-		input.Ctx = input.Ctx.WithBlockHeight(int64(i + 1))
+		input.Ctx = input.Ctx.WithBlockHeight(int64(i+1) * 5)
 		// Add slight variations around 1.00
 		variation := sdkmath.LegacyNewDecWithPrec(int64(i%3-1), 2) // -0.01, 0, 0.01
 		input.MarketKeeper.AddTWAPPrice(input.Ctx, denom, basePrice.Add(variation))
@@ -239,6 +297,7 @@ func TestDailyCapEnforcement(t *testing.T) {
 	input.MarketKeeper.SetDailyCapBaseline(input.Ctx, core.MicroLunaDenom, lunaBaseline)
 	input.MarketKeeper.SetDailyCapBaseline(input.Ctx, core.MicroUSDDenom, usdBaseline)
 	input.MarketKeeper.SetDailyCapResetHeight(input.Ctx, input.Ctx.BlockHeight())
+	input.Ctx = SeedTWAP(input.Ctx, input.MarketKeeper)
 
 	trader := Addrs[0]
 	msgServer := NewMsgServerImpl(input.MarketKeeper)
@@ -402,7 +461,7 @@ func TestMultipleDenomDailyCap(t *testing.T) {
 }
 
 // setupSwapEnv seeds oracle rates, tally time and pool liquidity for swap tests
-func setupSwapEnv(t *testing.T, input TestInput, poolCoins sdk.Coins) types.MsgServer {
+func setupSwapEnv(t *testing.T, input *TestInput, poolCoins sdk.Coins) types.MsgServer {
 	t.Helper()
 
 	// UST meta rate (USD per USTC) and the legacy uusd rate (USD per LUNA).
@@ -414,7 +473,9 @@ func setupSwapEnv(t *testing.T, input TestInput, poolCoins sdk.Coins) types.MsgS
 	input.OracleKeeper.SetLunaExchangeRate(input.Ctx, core.MicroUSDDenom, sdkmath.LegacyNewDec(5))
 	input.MarketKeeper.SetLastOracleTallyTime(input.Ctx, input.Ctx.BlockTime().Unix())
 
-	require.NoError(t, FundModuleAccount(input, types.ModuleName, poolCoins))
+	input.Ctx = SeedTWAP(input.Ctx, input.MarketKeeper)
+
+	require.NoError(t, FundModuleAccount(*input, types.ModuleName, poolCoins))
 
 	return NewMsgServerImpl(input.MarketKeeper)
 }
@@ -430,7 +491,7 @@ func TestDailyCapCountsSwapFee(t *testing.T) {
 		sdk.NewCoin(core.MicroLunaDenom, lunaBaseline),
 		sdk.NewCoin(core.MicroUSDDenom, sdkmath.NewInt(5000000)),
 	)
-	msgServer := setupSwapEnv(t, input, poolCoins)
+	msgServer := setupSwapEnv(t, &input, poolCoins)
 
 	input.Ctx = input.Ctx.WithBlockHeight(100)
 	input.MarketKeeper.SetDailyCapBaseline(input.Ctx, core.MicroLunaDenom, lunaBaseline)
@@ -459,7 +520,7 @@ func TestDailyCapSeedsMissingBaseline(t *testing.T) {
 		sdk.NewCoin(core.MicroLunaDenom, sdkmath.NewInt(1000000)),
 		sdk.NewCoin(core.MicroUSDDenom, sdkmath.NewInt(5000000)),
 	)
-	msgServer := setupSwapEnv(t, input, poolCoins)
+	msgServer := setupSwapEnv(t, &input, poolCoins)
 
 	input.Ctx = input.Ctx.WithBlockHeight(100)
 	input.MarketKeeper.SetDailyCapResetHeight(input.Ctx, input.Ctx.BlockHeight())
@@ -522,7 +583,7 @@ func TestTWAPDeviationUsesMetaUSTRate(t *testing.T) {
 		sdk.NewCoin(core.MicroLunaDenom, sdkmath.NewInt(10000000)),
 		sdk.NewCoin(core.MicroUSDDenom, sdkmath.NewInt(10000000)),
 	)
-	msgServer := setupSwapEnv(t, input, poolCoins)
+	msgServer := setupSwapEnv(t, &input, poolCoins)
 
 	// Build a TWAP history with both rates stable at 5
 	for h := int64(100); h < 105; h++ {

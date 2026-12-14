@@ -14,4 +14,5 @@ var (
 	ErrOraclePriceStale      = errorsmod.Register(ModuleName, 7, "oracle price too old; swap denied")
 	ErrTWAPDeviation         = errorsmod.Register(ModuleName, 8, "price deviates too much from TWAP")
 	ErrDailyCapExceeded      = errorsmod.Register(ModuleName, 9, "daily swap cap exceeded")
+	ErrTWAPNotReady          = errorsmod.Register(ModuleName, 10, "price history does not cover the TWAP window; swap denied")
 )
